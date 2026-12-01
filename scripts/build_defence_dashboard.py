@@ -279,6 +279,9 @@ def main():
     }
     (OUT / "data.js").write_text("window.DASH = " + json.dumps(data, indent=1) + ";\n", encoding="utf-8")
     print(f"wrote {OUT / 'data.js'} ({len(demos)} demo videos)")
+    # headline numbers on real classrooms only (Test 8 is an AI-generated clip)
+    import dashboard_real_rooms
+    dashboard_real_rooms.main()
 
 
 if __name__ == "__main__":

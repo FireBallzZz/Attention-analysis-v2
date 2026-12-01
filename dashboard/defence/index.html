@@ -3,301 +3,415 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Classroom Attention Analysis</title>
+<title>Attention Analysis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
+/* Design: unslop pass (https://heydamir.design/unslop, CC BY 4.0, by Damir Sokolovsky).
+   Direction: careful, exact, a little warm. World: a teacher's desk, slate and pencil.
+   Accent: pencil amber. Signature: students appear only as mono track numbers (#04). */
 :root{
-  --bg:#f5f6f8; --surface:#ffffff; --surface-2:#f0f2f5; --border:#e2e5ea;
-  --text:#14171c; --muted:#5d6672; --faint:#8a929c;
-  --accent:#3b5bdb; --accent-soft:#e7ecff;
-  --high:#2f9e44; --high-soft:#e3f5e7; --low:#e03131; --low-soft:#fde8e8;
-  --warn:#e8590c; --warn-soft:#fff0e6; --chance:#868e96;
-  --shadow:0 1px 2px rgba(16,24,40,.05),0 1px 3px rgba(16,24,40,.06);
-  --radius:12px;
+  --bg:#fafafa; --surface:#ffffff; --raised:#f4f4f5; --deep:#f4f4f5;
+  --text:#171717; --text-2:#525252; --muted:#737373;
+  --line:rgba(23,23,23,.08); --line-strong:rgba(23,23,23,.14);
+  --accent:#a16207; --accent-ink:#ffffff; --accent-soft:rgba(161,98,7,.10);
+  --pos:#16a34a; --neg:#dc2626; --warn:#c2410c;
+  --chart-1:#a16207; --chart-2:#525252; --chart-3:#a3a3a3; --chart-4:#d4d4d4;
+  --shadow:0 1px 2px rgba(0,0,0,.05);
+  --ease:cubic-bezier(.22,1,.36,1);
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#0e1116; --surface:#161a21; --surface-2:#1d222b; --border:#2a313c;
-  --text:#e8ebf0; --muted:#9aa4b2; --faint:#6b7480;
-  --accent:#7c94ff; --accent-soft:#1f2747;
-  --high:#51cf66; --high-soft:#16301d; --low:#ff6b6b; --low-soft:#3a1b1d;
-  --warn:#ff922b; --warn-soft:#3a2614; --chance:#8a929c; --shadow:none;}}
+  --bg:#141415; --surface:#19191b; --raised:#232325; --deep:#0f0f10;
+  --text:#ededed; --text-2:#a1a1a6; --muted:#85858b;
+  --line:rgba(237,237,237,.08); --line-strong:rgba(237,237,237,.14);
+  --accent:#e0a43a; --accent-ink:#1a1408; --accent-soft:rgba(224,164,58,.12);
+  --pos:#4cc38a; --neg:#e5484d; --warn:#e0823a;
+  --chart-1:#e0a43a; --chart-2:#a1a1a6; --chart-3:#6b6b70; --chart-4:#3a3a3d; --shadow:none;}}
 :root[data-theme="dark"]{
-  --bg:#0e1116; --surface:#161a21; --surface-2:#1d222b; --border:#2a313c;
-  --text:#e8ebf0; --muted:#9aa4b2; --faint:#6b7480;
-  --accent:#7c94ff; --accent-soft:#1f2747;
-  --high:#51cf66; --high-soft:#16301d; --low:#ff6b6b; --low-soft:#3a1b1d;
-  --warn:#ff922b; --warn-soft:#3a2614; --chance:#8a929c; --shadow:none;}
+  --bg:#141415; --surface:#19191b; --raised:#232325; --deep:#0f0f10;
+  --text:#ededed; --text-2:#a1a1a6; --muted:#85858b;
+  --line:rgba(237,237,237,.08); --line-strong:rgba(237,237,237,.14);
+  --accent:#e0a43a; --accent-ink:#1a1408; --accent-soft:rgba(224,164,58,.12);
+  --pos:#4cc38a; --neg:#e5484d; --warn:#e0823a;
+  --chart-1:#e0a43a; --chart-2:#a1a1a6; --chart-3:#6b6b70; --chart-4:#3a3a3d; --shadow:none;}
 *{box-sizing:border-box}
 html,body{margin:0}
-body{background:var(--bg);color:var(--text);font:15px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+body{background:var(--bg);color:var(--text);font:14px/20px "IBM Plex Sans","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.mono,code,.num{font-family:"IBM Plex Mono",Consolas,monospace;font-variant-numeric:tabular-nums}
+code{font-size:12px;color:var(--text-2)}
 a{color:var(--accent)}
-.app{display:grid;grid-template-columns:248px 1fr;min-height:100vh}
-nav{position:sticky;top:0;height:100vh;padding:22px 14px;border-right:1px solid var(--border);background:var(--surface);display:flex;flex-direction:column;gap:4px}
-.brand{display:flex;gap:10px;align-items:center;padding:4px 10px 18px}
-.logo{width:34px;height:34px;border-radius:9px;background:var(--accent);display:grid;place-items:center;color:#fff;font-weight:700}
-.brand b{display:block;font-size:14px}.brand span{font-size:12px;color:var(--muted)}
-nav button{all:unset;cursor:pointer;padding:9px 12px;border-radius:8px;color:var(--muted);font-size:14px;display:flex;gap:10px;align-items:center}
-nav button:hover{background:var(--surface-2);color:var(--text)}
-nav button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
-nav button:focus-visible{outline:2px solid var(--accent)}
-.nav-foot{margin-top:auto;padding:10px;font-size:12px;color:var(--faint)}
-.theme{all:unset;cursor:pointer;margin:8px 10px 0;font-size:12px;color:var(--muted);border:1px solid var(--border);border-radius:7px;padding:6px 10px;text-align:center}
-main{padding:28px 34px 60px;max-width:1280px;width:100%}
-.page{display:none}.page.on{display:block;animation:fade .25s ease}
-@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1}}
-h1{font-size:26px;line-height:1.25;margin:0 0 6px;letter-spacing:-.01em}
-h2{font-size:17px;margin:0 0 12px}
-h3{font-size:14px;margin:0 0 8px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
-.lead{color:var(--muted);margin:0 0 22px;max-width:860px}
+.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+
+/* shell */
+.app{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+nav{position:sticky;top:0;height:100vh;padding:20px 12px 16px;border-right:1px solid var(--line);background:var(--deep);display:flex;flex-direction:column}
+.brand{display:flex;gap:10px;align-items:center;padding:0 8px;margin-bottom:24px}
+.mark{display:grid;grid-template-columns:repeat(3,6px);gap:3px}
+.mark i{width:6px;height:6px;border-radius:2px;background:var(--muted)}
+.mark i.on{background:var(--accent)}
+.brand b{display:block;font-size:15px;font-weight:600;line-height:20px}
+.brand span{display:block;font-size:12px;line-height:16px;color:var(--muted)}
+.nav-label{font-size:12px;line-height:16px;color:var(--muted);padding:0 8px;margin:16px 0 8px}
+.brand + .nav-label{margin-top:0}
+nav button{all:unset;box-sizing:border-box;cursor:pointer;height:36px;padding:0 8px;border-radius:8px;color:var(--text-2);display:flex;gap:10px;align-items:center;margin-bottom:2px;transition:background-color 150ms var(--ease),color 150ms var(--ease)}
+nav button .ic{color:var(--muted)}
+nav button:hover{background:var(--raised);color:var(--text)}
+nav button.on{background:var(--raised);color:var(--text);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+nav button.on .ic{color:var(--accent)}
+nav button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.nav-foot{margin-top:auto;padding:12px 8px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.nav-foot .theme{margin:0;height:32px}
+.nav-foot .built{font-size:12px;line-height:16px;color:var(--muted)}
+main{padding:32px;max-width:1440px;width:100%;min-width:0}
+.page{display:none}
+.page.on{display:block;animation:enter 320ms var(--ease) both}
+@keyframes enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.page.on{animation:none}}
+
+/* type */
+h1{font-size:28px;line-height:32px;font-weight:500;margin:0 0 8px;letter-spacing:-.01em}
+h2{font-size:16px;line-height:24px;font-weight:500;margin:0}
+.label{font-size:13px;line-height:20px;font-weight:500;color:var(--text-2);margin:0 0 12px}
+.lead{color:var(--text-2);font-size:15px;line-height:24px;margin:0 0 32px;max-width:72ch}
+.muted{color:var(--muted)}.small{font-size:13px;line-height:20px}
+.t2{color:var(--text-2)}
+p{margin:0}
+
+/* layout */
 .grid{display:grid;gap:16px}
 .g4{grid-template-columns:repeat(4,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
-.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);min-width:0}
-.kpi .v{font-size:28px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.kpi .l{color:var(--muted);font-size:13px}.kpi .s{font-size:12px;color:var(--faint);margin-top:4px}
-.pill{display:inline-block;font-size:12px;padding:2px 9px;border-radius:99px;font-weight:600}
-.p-high{background:var(--high-soft);color:var(--high)}.p-low{background:var(--low-soft);color:var(--low)}
-.p-warn{background:var(--warn-soft);color:var(--warn)}.p-acc{background:var(--accent-soft);color:var(--accent)}
-.p-mute{background:var(--surface-2);color:var(--muted)}
-table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
-th{text-align:left;color:var(--muted);font-weight:600;font-size:12px;padding:8px 10px;border-bottom:1px solid var(--border);white-space:nowrap}
-td{padding:9px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+.split{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.split-r{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
+.stack{display:flex;flex-direction:column;gap:16px}
+.sec{margin-top:40px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px;box-shadow:var(--shadow);min-width:0}
+.card.tight{padding:16px}
+.card-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+
+/* stat */
+.stat .v{font-family:"IBM Plex Mono",Consolas,monospace;font-variant-numeric:tabular-nums;font-size:30px;line-height:32px;font-weight:500}
+.stat .v.accent{color:var(--accent)}
+.stat .l{color:var(--text-2);margin-top:8px}
+.stat .s{font-size:12px;line-height:16px;color:var(--muted);margin-top:4px}
+
+/* small parts */
+.tag{font-family:"IBM Plex Mono",Consolas,monospace;font-size:12px;line-height:20px;color:var(--text-2);background:var(--raised);border:1px solid var(--line);border-radius:6px;padding:0 6px;display:inline-block;white-space:nowrap}
+.sid{font-family:"IBM Plex Mono",Consolas,monospace;font-size:12px;line-height:20px;color:var(--text);background:var(--raised);border:1px solid var(--line-strong);border-radius:6px;padding:0 6px;display:inline-block}
+.dot{display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:16px;color:var(--text-2)}
+.dot::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--muted)}
+.dot.pos::before{background:var(--pos)}.dot.neg::before{background:var(--neg)}.dot.warn::before{background:var(--warn)}.dot.acc::before{background:var(--accent)}
+.v-pos{color:var(--pos)}.v-neg{color:var(--neg)}
+.note{background:var(--raised);border:1px solid var(--line);border-radius:12px;padding:16px;color:var(--text-2)}
+.note b{color:var(--text);font-weight:500}
+
+/* tables */
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{text-align:left;color:var(--muted);font-weight:500;font-size:12px;line-height:16px;padding:8px 12px;border-bottom:1px solid var(--line-strong);white-space:nowrap}
+td{padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top;line-height:20px}
+tbody tr:hover td{background:var(--raised)}
 tr:last-child td{border-bottom:0}
-td.n,th.n{text-align:right}
-.tw{overflow-x:auto}
-.stages{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;position:relative}
-.stage{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px;position:relative}
-.stage .num{font-size:11px;color:var(--accent);font-weight:700;letter-spacing:.05em}
-.stage b{display:block;margin:4px 0 4px;font-size:14px}
-.stage p{margin:0;font-size:12.5px;color:var(--muted)}
-.stage.weak{border-color:var(--warn)}
-.callout{border-left:3px solid var(--accent);background:var(--accent-soft);padding:12px 16px;border-radius:8px;margin:0 0 18px}
-.callout.warn{border-color:var(--warn);background:var(--warn-soft)}
-.callout p{margin:0}
-.demo-top{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
-select{font:inherit;padding:8px 12px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text)}
-video{width:100%;border-radius:10px;background:#000;display:block;aspect-ratio:16/9}
-.chart{width:100%;height:auto;display:block}
-.chart text{fill:var(--muted);font-size:11px}
-.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);flex-wrap:wrap}
-.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-.alerts{max-height:420px;overflow:auto;display:flex;flex-direction:column;gap:8px}
-.alert{border:1px solid var(--border);border-radius:9px;padding:10px 12px;cursor:pointer;background:var(--surface)}
-.alert:hover{border-color:var(--accent)}
-.alert .h{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:600}
-.alert p{margin:5px 0 0;font-size:12.5px;color:var(--muted)}
-.bar{height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden}
-.bar>div{height:100%;border-radius:99px}
-.muted{color:var(--muted)}.small{font-size:12.5px}
-ul.clean{margin:0;padding-left:18px}ul.clean li{margin:4px 0}
-.qa details{border:1px solid var(--border);border-radius:10px;padding:12px 16px;background:var(--surface);margin-bottom:10px}
-.qa summary{cursor:pointer;font-weight:600}
-.qa p{margin:10px 0 0;color:var(--muted)}
-.empty{padding:30px;text-align:center;color:var(--muted)}
-.seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}
-.seg button{all:unset;cursor:pointer;padding:6px 12px;font-size:13px;color:var(--muted)}
-.seg button+button{border-left:1px solid var(--border)}
-.seg button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+td.n,th.n{text-align:right;font-family:"IBM Plex Mono",Consolas,monospace;font-size:13px}
+th.n{font-family:inherit;font-size:12px}
+.tw{overflow-x:auto;margin:0 -12px}
+
+/* pipeline */
+.stages{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.stage{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.stage .n{font-family:"IBM Plex Mono",Consolas,monospace;font-size:12px;line-height:16px;color:var(--muted)}
+.stage b{display:block;margin:8px 0 4px;font-weight:500}
+.stage p{font-size:13px;line-height:20px;color:var(--text-2)}
+.stage.key{border-color:var(--line-strong);background:var(--raised)}
+.stage.key .n{color:var(--accent)}
+
+/* controls */
+select{font:inherit;height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line-strong);background:var(--surface);color:var(--text)}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;height:36px;padding:0 16px;border-radius:8px;display:inline-flex;align-items:center;gap:8px;font-weight:500;background:var(--text);color:var(--bg);transition:background-color 150ms var(--ease),transform 120ms var(--ease)}
+.btn:active{transform:scale(.98)}
+.btn.sec{background:var(--raised);color:var(--text);border:1px solid var(--line-strong)}
+.btn.sec:hover{background:var(--surface)}
+.btn.sm{height:32px;padding:0 12px;font-size:13px}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.seg{display:inline-flex;background:var(--raised);border:1px solid var(--line);border-radius:8px;padding:2px}
+.seg button{all:unset;cursor:pointer;height:28px;padding:0 12px;border-radius:6px;font-size:13px;color:var(--text-2);display:flex;align-items:center;transition:background-color 150ms var(--ease),color 150ms var(--ease)}
+.seg button.on{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
 .seg button:focus-visible{outline:2px solid var(--accent)}
-.hm-wrap{border-radius:10px;overflow:hidden;background:#000}
+
+/* demo */
+.demo-top{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+video{width:100%;border-radius:8px;background:#000;display:block;aspect-ratio:16/9}
+.chart{width:100%;height:auto;display:block}
+.chart text{fill:var(--muted);font-size:11px;font-family:"IBM Plex Mono",Consolas,monospace}
+.legend{display:flex;gap:16px;font-size:12px;line-height:16px;color:var(--text-2);flex-wrap:wrap}
+.legend i{display:inline-block;width:12px;height:2px;margin-right:8px;vertical-align:3px}
+.alerts{max-height:480px;overflow:auto;display:flex;flex-direction:column;gap:8px;margin:0 -4px;padding:0 4px}
+.alert{border:1px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;background:var(--surface);transition:border-color 150ms var(--ease),background-color 150ms var(--ease)}
+.alert:hover{border-color:var(--line-strong);background:var(--raised)}
+.alert:focus-visible{outline:2px solid var(--accent)}
+.alert .h{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.alert .h .t{display:flex;gap:8px;align-items:center}
+.alert .cue{margin-top:8px;color:var(--text-2);font-size:13px}
+.alert .rec{margin-top:4px;color:var(--text);font-size:13px}
+.ai-btn{all:unset;box-sizing:border-box;cursor:pointer;height:28px;padding:0 10px;border-radius:6px;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;color:var(--text);background:var(--raised);border:1px solid var(--line-strong);margin-top:8px;transition:border-color 150ms var(--ease)}
+.ai-btn .ic{width:14px;height:14px;color:var(--accent)}
+.ai-btn:hover{border-color:var(--accent)}
+.ai-btn:focus-visible{outline:2px solid var(--accent)}
+.ai-btn[disabled]{opacity:.45;cursor:not-allowed}
+.ai-btn[disabled] .ic{color:var(--muted)}
+.ai-box{margin-top:8px;padding:12px;border-radius:8px;background:var(--accent-soft);font-size:13px;line-height:20px;color:var(--text);cursor:default}
+.ai-box p+p{margin-top:4px}
+.ai-box b{font-weight:500}
+.ai-box .src{font-size:12px;line-height:16px;color:var(--text-2);margin-top:8px}
+.ai-box ul{margin:4px 0 0;padding-left:18px}.ai-box li{margin:2px 0}
+.bar{height:6px;border-radius:3px;background:var(--raised);overflow:hidden}
+.bar>div{height:100%;border-radius:3px}
+.hm-wrap{border-radius:8px;overflow:hidden;background:#000}
 .heat{display:block;width:100%;height:auto}
-.heat text{font-size:13px;font-weight:700;fill:#fff;paint-order:stroke;stroke:rgba(0,0,0,.65);stroke-width:3px}
-.hm-legend{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:12px;color:var(--muted);flex-wrap:wrap}
-.hm-bar{width:180px;height:10px;border-radius:99px;background:linear-gradient(90deg,#e03131,#f59f00,#2f9e44)}
-.drop{display:flex;flex-direction:column;align-items:center;gap:6px;padding:36px 16px;border:2px dashed var(--border);border-radius:12px;cursor:pointer;text-align:center;transition:border-color .15s,background .15s}
+.heat text{font-size:13px;font-weight:500;font-family:"IBM Plex Mono",Consolas,monospace;fill:#fff;paint-order:stroke;stroke:rgba(0,0,0,.65);stroke-width:3px}
+.hm-legend{display:flex;align-items:center;gap:12px;margin-top:12px;font-size:12px;line-height:16px;color:var(--text-2);flex-wrap:wrap}
+.hm-bar{width:160px;height:8px;border-radius:4px;background:linear-gradient(90deg,#d64545,#d9a23a,#3f9e63)}
+.empty{padding:32px;text-align:center;color:var(--muted)}
+.zone-map{cursor:pointer}
+.zone-map text{font-family:"IBM Plex Mono",Consolas,monospace;fill:#fff;paint-order:stroke;stroke:rgba(0,0,0,.7);stroke-width:3px}
+.zone-map .zn{font-family:"IBM Plex Sans",system-ui,sans-serif;font-weight:500}
+#zone-time{cursor:pointer}
+#zone-time .rl{font-family:"IBM Plex Sans",system-ui,sans-serif;font-size:12px;fill:var(--text-2)}
+.zstats{display:flex;gap:24px;flex-wrap:wrap;margin-top:8px}
+.zstats div{min-width:96px}
+.zstats .v{font-family:"IBM Plex Mono",Consolas,monospace;font-size:20px;line-height:24px;font-weight:500}
+.zstats .l{font-size:12px;line-height:16px;color:var(--text-2);margin-top:4px}
+
+/* upload */
+.drop{display:flex;flex-direction:column;align-items:center;gap:8px;padding:40px 16px;border:1px dashed var(--line-strong);border-radius:12px;cursor:pointer;text-align:center;transition:border-color 150ms var(--ease),background-color 150ms var(--ease)}
 .drop:hover,.drop.over,.drop:focus-visible{border-color:var(--accent);background:var(--accent-soft);outline:none}
 .drop.busy{opacity:.55;pointer-events:none}
-.drop-ic{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-size:20px}
-.prog{height:10px;border-radius:99px;background:var(--surface-2);overflow:hidden;margin:8px 0 6px}
-.prog>div{height:100%;width:0;background:var(--accent);border-radius:99px;transition:width .4s}
-.btn{all:unset;cursor:pointer;background:var(--accent);color:#fff;padding:8px 16px;border-radius:8px;font-weight:600;font-size:14px}
-.btn:focus-visible{outline:2px solid var(--text)}
-.up-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);color:var(--text)}
+.drop .ic{width:24px;height:24px;color:var(--text-2)}
+.drop b{font-weight:500}
+.prog{height:6px;border-radius:3px;background:var(--raised);overflow:hidden;margin:8px 0}
+.prog>div{height:100%;width:100%;background:var(--accent);border-radius:3px;transform-origin:left;transform:scaleX(0);transition:transform 400ms var(--ease)}
+.up-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
 .up-row:last-child{border-bottom:0}
-@media (max-width:1050px){.g4{grid-template-columns:repeat(2,1fr)}.stages{grid-template-columns:repeat(3,1fr)}.g3,.g2{grid-template-columns:1fr}}
-main{min-width:0}
-@media (max-width:760px){.app{grid-template-columns:minmax(0,1fr)}nav{position:static;height:auto;flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--border)}.brand,.nav-foot{display:none}main{padding:18px 16px 40px}.g4{grid-template-columns:1fr 1fr}.stages{grid-template-columns:1fr 1fr}}
+
+/* Q&A */
+.qa details{border:1px solid var(--line);border-radius:12px;padding:0 16px;background:var(--surface);margin-bottom:8px}
+.qa summary{cursor:pointer;font-weight:500;height:48px;display:flex;align-items:center;list-style:none}
+.qa summary::-webkit-details-marker{display:none}
+.qa summary::after{content:"+";margin-left:auto;color:var(--muted);font-family:"IBM Plex Mono",monospace}
+.qa details[open] summary::after{content:"−"}
+.qa details p{padding:0 0 16px;color:var(--text-2)}
+ul.clean{margin:0;padding-left:18px;color:var(--text-2)}ul.clean li{margin:4px 0}
+ul.clean b{color:var(--text);font-weight:500}
+
+@media (max-width:1100px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.stages{grid-template-columns:repeat(3,minmax(0,1fr))}.g3,.g2,.split,.split-r{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:760px){.app{grid-template-columns:minmax(0,1fr)}nav{position:static;height:auto;flex-direction:row;flex-wrap:wrap;gap:4px;border-right:0;border-bottom:1px solid var(--line);padding:12px 16px}nav button{margin:0}.brand,.nav-label,.nav-foot .built{display:none}.nav-foot{margin:0;padding:0;border:0}main{padding:24px 16px 40px}h1{font-size:24px;line-height:28px}.stages{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:16px}}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-overview" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></symbol>
+  <symbol id="i-data" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><polyline points="9 15 11 17 15 13"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+  <symbol id="i-coach" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="13" y2="13"/></symbol>
+</svg>
 <div class="app">
 <nav aria-label="Sections">
-  <div class="brand"><div class="logo">A</div><div><b>Attention Analysis</b><span>Thesis defence</span></div></div>
-  <button data-p="overview" class="on">Overview</button>
-  <button data-p="demo">Live demo</button>
-  <button data-p="upload">Analyse a video</button>
-  <button data-p="results">Results</button>
-  <button data-p="improve">Improving accuracy</button>
-  <button data-p="finding">Key finding</button>
-  <button data-p="data">Data &amp; labels</button>
-  <button data-p="audit">Corrections</button>
-  <button data-p="limits">Limitations &amp; Q&amp;A</button>
-  <button class="theme" id="theme">Toggle dark / light</button>
-  <div class="nav-foot" id="built"></div>
+  <div class="brand"><div class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i class="on"></i><i></i></div><div><b>Attention Analysis</b><span>Thesis defence, UAP</span></div></div>
+  <div class="nav-label">System</div>
+  <button data-p="overview" class="on"><svg class="ic"><use href="#i-overview"/></svg>Overview</button>
+  <button data-p="demo"><svg class="ic"><use href="#i-play"/></svg>Lesson view</button>
+  <button data-p="upload"><svg class="ic"><use href="#i-upload"/></svg>Analyse a video</button>
+  <div class="nav-label">Evidence</div>
+  <button data-p="results"><svg class="ic"><use href="#i-chart"/></svg>Results</button>
+  <button data-p="improve"><svg class="ic"><use href="#i-trend"/></svg>New room vs own class</button>
+  <button data-p="finding"><svg class="ic"><use href="#i-compass"/></svg>Why it is hard</button>
+  <button data-p="data"><svg class="ic"><use href="#i-data"/></svg>Data and labels</button>
+  <button data-p="audit"><svg class="ic"><use href="#i-check"/></svg>Corrections</button>
+  <button data-p="limits"><svg class="ic"><use href="#i-help"/></svg>Limits and questions</button>
+  <div class="nav-foot"><button class="theme" id="theme"><svg class="ic"><use href="#i-moon"/></svg>Dark or light</button><div class="built mono" id="built"></div></div>
 </nav>
 <main>
 
 <section class="page on" id="overview">
-  <h1>Hybrid classroom attention analysis</h1>
-  <p class="lead">A six-stage system that finds every student in classroom video, measures pose, gaze and behaviour, scores attention over time and suggests a teaching response when attention drops — evaluated honestly on classrooms it has never seen.</p>
+  <h1>Classroom attention analysis</h1>
+  <p class="lead">Finds every student in a recorded lesson, scores how each one's attention compares with the rest of the class, raises an alert when it drops and suggests a teaching move. Tested on real classrooms it had never seen.</p>
   <div class="grid g4" id="kpis"></div>
-  <h2 style="margin-top:26px">Pipeline</h2>
-  <div class="stages">
-    <div class="stage"><div class="num">STAGE 1</div><b>Video input</b><p>Any classroom video, resampled to 10 fps.</p></div>
-    <div class="stage"><div class="num">STAGE 2</div><b>Detect &amp; track</b><p>YOLO11-Pose (COCO) + tracking: one ID per student.</p></div>
-    <div class="stage"><div class="num">STAGE 3</div><b>Modalities</b><p>Head pose, L2CS gaze (Gaze360), SCB behaviour (reading, writing, hand-raise, phone).</p></div>
-    <div class="stage weak"><div class="num">STAGE 4</div><b>Attention model</b><p>Each student's movement relative to the class over 1.6 s. Hard evidence (phone found on the student's crop, sleeping) lowers it; confident SCB reading/writing protects it. Chosen because it transfers between classrooms.</p></div>
-    <div class="stage"><div class="num">STAGE 5</div><b>Drop detector</b><p>Sustained (&lt;40 for 3 s) or sudden (−20 in 2 s) drops, 8 s cooldown.</p></div>
-    <div class="stage"><div class="num">STAGE 6</div><b>Recommendation</b><p>Rule-based teaching suggestion per alert (LLM option off).</p></div>
+  <div class="sec">
+    <p class="label">Pipeline</p>
+    <div class="stages">
+      <div class="stage"><div class="n">01</div><b>Video input</b><p>Any classroom video, analysed at 10 frames per second</p></div>
+      <div class="stage"><div class="n">02</div><b>Detect and track</b><p>YOLO11-Pose finds each student and keeps one track number per student</p></div>
+      <div class="stage"><div class="n">03</div><b>Signals</b><p>Head pose, L2CS gaze, SCB behaviour (reading, writing, hand raised, phone)</p></div>
+      <div class="stage key"><div class="n">04</div><b>Attention score</b><p>Movement compared with the class over 1.6 s. A phone or sleeping lowers it; confident reading or writing keeps it at 50 or above</p></div>
+      <div class="stage"><div class="n">05</div><b>Drop alerts</b><p>Below 40 for 3 s, or a fall of 20 points within 2 s; 8 s between alerts</p></div>
+      <div class="stage"><div class="n">06</div><b>Teaching move</b><p>A rule-based suggestion for each alert, plus an optional AI coach</p></div>
+    </div>
   </div>
-  <div class="grid g2" style="margin-top:18px">
-    <div class="card"><h3>Contributions</h3><ul class="clean">
-      <li>Working end-to-end pipeline on real classroom video, real-time capable on a laptop GPU.</li>
-      <li>Human-labelled HIGH/LOW attention data for three classrooms.</li>
-      <li>Leakage-free evaluation: split by person and by classroom, epoch and threshold chosen on held-out people only.</li>
-      <li>Finding: camera-relative head/gaze cues flip meaning between rooms, and learned models recognise <i>who</i> a student is rather than attention; class-relative motion is the cue that transfers.</li>
+  <div class="grid split sec">
+    <div class="card"><p class="label">Where it stands</p><p id="headline" style="font-size:15px;line-height:24px"></p></div>
+    <div class="card"><p class="label">What this thesis adds</p><ul class="clean small">
+      <li>A working pipeline from lesson video to per-student alerts and a teacher dashboard</li>
+      <li>Human HIGH and LOW labels for every student in five real classroom videos</li>
+      <li>Evaluation on rooms the model never saw, with the cut-off chosen on other rooms</li>
+      <li>Evidence that learned models remember who a student is rather than attention</li>
     </ul></div>
-    <div class="card"><h3>Honest headline</h3><p id="headline" style="margin:0"></p></div>
   </div>
 </section>
 
 <section class="page" id="demo">
-  <h1>Live demo</h1>
-  <p class="lead">Output of the final pipeline. Boxes show each tracked student and score; the chart follows the video. Click an alert to jump to it. Scores are <b>relative to the class</b>: students who move more than their classmates score lower, so read the video by <i>who scores lowest</i>, not by how many boxes are red. The text under each box is the detected behaviour, not the score.</p>
-  <div class="demo-top"><label for="pick" class="muted small">Video</label><select id="pick"></select><span id="demo-tag"></span></div>
-  <div class="grid g3" style="grid-template-columns:2fr 1fr">
-    <div class="card" style="padding:12px"><video id="vid" controls muted playsinline preload="metadata"></video></div>
-    <div class="card"><h3>Teacher alerts</h3><div class="alerts" id="alerts"></div></div>
-  </div>
-  <div class="card" style="margin-top:16px">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2 style="margin:0">Class attention over time</h2>
-      <div class="legend"><span><i style="background:var(--accent)"></i>Mean class score</span><span><i style="background:var(--low)"></i>% students LOW</span><span><i style="background:var(--faint)"></i>Alert threshold (40)</span></div></div>
-    <svg class="chart" id="tl" viewBox="0 0 1000 220" role="img" aria-label="Class attention timeline"></svg>
-  </div>
-  <div class="grid g4" id="demo-kpis" style="margin-top:16px"></div>
-  <div class="card" style="margin-top:16px">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px">
-      <h2 style="margin:0">Classroom attention heatmap</h2>
-      <div class="seg" role="group" aria-label="Heatmap mode">
-        <button data-hm="mean" class="on">Whole clip</button><button data-hm="follow">Follow the video</button><button data-hm="low">% time LOW</button>
+  <h1>Lesson view</h1>
+  <p class="lead">The final pipeline on a recorded lesson. Scores are relative to the class: a student who moves more than classmates scores lower, so read the view by who scores lowest rather than by how many boxes are red. Select an alert to jump to that moment.</p>
+  <div class="demo-top"><label for="pick" class="small t2">Video</label><select id="pick"></select><span id="demo-tag"></span></div>
+  <div class="grid split">
+    <div class="stack">
+      <div class="card tight"><video id="vid" controls muted playsinline preload="metadata"></video></div>
+      <div class="card">
+        <div class="card-head"><h2>Class attention over the lesson</h2>
+          <div class="legend"><span><i style="background:var(--accent)"></i>Mean class score</span><span><i style="background:var(--neg)"></i>Share of students LOW</span><span><i style="background:var(--muted);height:0;border-top:1px dashed var(--muted)"></i>Alert line, 40</span></div></div>
+        <svg class="chart" id="tl" viewBox="0 0 1000 240" role="img" aria-label="Class attention over the lesson"></svg>
       </div>
     </div>
-    <div class="hm-wrap"><svg id="heat" class="heat" role="img" aria-label="Seat heatmap"></svg></div>
-    <div class="hm-legend"><span id="hm-lo">LOW</span><div class="hm-bar"></div><span id="hm-hi">HIGH</span><span class="muted small" id="hm-note"></span></div>
+    <div class="card">
+      <div class="card-head" style="margin-bottom:8px"><h2>Teacher alerts</h2><span id="ai-status" class="dot">AI coach</span></div>
+      <button class="ai-btn" id="ai-summary-btn" type="button" style="margin:0 0 12px"><svg class="ic"><use href="#i-coach"/></svg>Lesson summary from AI coach</button>
+      <div id="ai-summary"></div>
+      <div class="alerts" id="alerts"></div>
+    </div>
   </div>
-  <div class="card" style="margin-top:16px"><h2>Students</h2><div class="tw"><table id="students"></table></div>
-    <p class="small muted" id="students-note" style="display:none">The attention score comes from the motion model. <b>SCB behaviour</b> (SCB-dataset detector) and <b>DAiSEE engagement / boredom</b> (the DAiSEE-only network applied to each student individually) are shown as extra information; adding them to the score lowered accuracy on unseen classrooms (Improving accuracy page).</p></div>
+  <div class="grid g4 sec" id="demo-kpis" style="margin-top:16px"></div>
+  <div class="card" style="margin-top:16px">
+    <div class="card-head"><h2>Where attention sits in the room</h2>
+      <div class="seg" role="group" aria-label="Heatmap mode"><button data-hm="mean" class="on">Whole clip</button><button data-hm="follow">Follow the video</button><button data-hm="low">Time spent LOW</button></div></div>
+    <div class="hm-wrap"><svg id="heat" class="heat" role="img" aria-label="Seat heatmap"></svg></div>
+    <div class="hm-legend"><span id="hm-lo">LOW</span><div class="hm-bar"></div><span id="hm-hi">HIGH</span><span class="muted" id="hm-note"></span></div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <div class="card-head"><h2>Attention by seat group</h2><span class="small muted">Front, middle and back rows by left, centre and right, as seen from the camera</span></div>
+    <div class="grid g2" style="gap:24px">
+      <div><div class="hm-wrap"><svg id="zone-map" class="heat zone-map" role="img" aria-label="Seat groups on the classroom"></svg></div>
+        <p class="small muted" style="margin-top:8px">Colour shows how far each group sits below or above the class average. Small groups show only their score; select one for details</p></div>
+      <div><svg class="chart" id="zone-time" viewBox="0 0 640 320" role="img" aria-label="Group attention over the lesson"></svg>
+        <div class="hm-legend" style="margin-top:4px"><span>Below class</span><div class="hm-bar" style="background:linear-gradient(90deg,#d64545,#78787e,#3f9e63)"></div><span>Above class</span><span class="muted">Dark ticks are alerts</span></div></div>
+    </div>
+    <div id="zone-detail" style="margin-top:24px;padding-top:16px;border-top:1px solid var(--line)"></div>
+  </div>
+  <div class="card" style="margin-top:16px"><div class="card-head"><h2>Students</h2><span class="small muted">Track numbers only, no names</span></div><div class="tw"><table id="students"></table></div>
+    <p class="small muted" id="students-note" style="display:none;margin-top:12px">The score comes from the motion model. SCB behaviour and the DAiSEE ratings are shown for context only; adding them to the score lowered accuracy on unseen rooms.</p></div>
 </section>
 
 <section class="page" id="upload">
   <h1>Analyse a video</h1>
-  <p class="lead">Upload any classroom video. The full pipeline (detection, tracking, gaze, behaviour, final attention model, alerts) runs in the background; the result opens in the Live demo view with its heatmap.</p>
-  <div class="callout warn" id="no-server" style="display:none"><p>Uploading needs the dashboard server. Close this page and start it with <b>Start_Defence_Dashboard.bat</b>.</p></div>
-  <div class="card">
-    <label class="drop" id="drop" tabindex="0">
-      <input type="file" id="file" accept="video/*,.mp4,.mov,.avi,.mkv,.webm,.m4v" hidden>
-      <div class="drop-ic" aria-hidden="true">⬆</div>
-      <b id="drop-t">Drop a video here, or click to choose</b>
-      <span class="muted small">MP4, MOV, AVI, MKV or WEBM · up to 2 GB · analysed on this computer</span>
-    </label>
-    <div id="job" style="display:none;margin-top:16px">
-      <div style="display:flex;justify-content:space-between;gap:10px;font-size:14px"><b id="job-name"></b><span id="job-pct" class="muted"></span></div>
-      <div class="prog"><div id="job-bar"></div></div>
-      <div class="small muted" id="job-stage"></div>
-      <div id="job-done" style="display:none;margin-top:12px"><button class="btn" id="job-open">Open results</button></div>
+  <p class="lead">Upload a classroom video. Detection, tracking, signals, scoring and alerts run on this computer in the background, and the result opens in the lesson view.</p>
+  <div class="note" id="no-server" style="display:none;margin-bottom:16px"><b>The dashboard server is not running.</b> Close this page and start it with Start_Defence_Dashboard.bat to upload a video.</div>
+  <div class="grid split">
+    <div class="card">
+      <label class="drop" id="drop" tabindex="0">
+        <input type="file" id="file" accept="video/*,.mp4,.mov,.avi,.mkv,.webm,.m4v" hidden>
+        <svg class="ic"><use href="#i-upload"/></svg>
+        <b id="drop-t">Drop a video here or choose a file</b>
+        <span class="small muted">MP4, MOV, AVI, MKV or WEBM, up to 2 GB</span>
+      </label>
+      <div id="job" style="display:none;margin-top:16px">
+        <div style="display:flex;justify-content:space-between;gap:12px"><b id="job-name" style="font-weight:500"></b><span id="job-pct" class="mono muted"></span></div>
+        <div class="prog"><div id="job-bar"></div></div>
+        <div class="small muted" id="job-stage"></div>
+        <div id="job-done" style="display:none;margin-top:12px"><button class="btn" id="job-open">Open the lesson view</button></div>
+      </div>
     </div>
+    <div class="card"><h2 style="margin-bottom:8px">Analysed uploads</h2><div id="up-list" class="small muted">None yet</div></div>
   </div>
-  <div class="card" style="margin-top:16px"><h2>Analysed uploads</h2><div id="up-list" class="small muted">None yet.</div></div>
 </section>
 
 <section class="page" id="results">
-  <h1>Results on unseen classrooms</h1>
-  <p class="lead">Leave-one-classroom-out: train on two classrooms, test on the third — new room, new camera, new students. Numbers are averaged over the three unseen rooms. ROC-AUC 0.5 is a coin flip; the grey line marks it.</p>
+  <h1>Results on real classrooms it never saw</h1>
+  <p class="lead">Each real classroom is tested once by a model that never saw that room, camera or students, with the HIGH/LOW cut-off chosen on the other rooms. Numbers are the mean over the test rooms. Balanced accuracy and AUC of 50% and 0.5 are chance.</p>
   <div class="grid g4" id="final-kpis"></div>
-  <div class="grid g2" style="margin-top:16px">
-    <div class="card"><h2>ROC-AUC per unseen classroom</h2><svg class="chart" id="auc" viewBox="0 0 520 260" role="img" aria-label="AUC per room"></svg>
-      <div class="legend" id="auc-legend"></div></div>
-    <div class="card"><h2>What the numbers mean</h2><ul class="clean small" id="explain"></ul></div>
+  <div class="grid split sec">
+    <div class="card"><div class="card-head"><h2>Ranking quality per classroom</h2><div class="legend" id="auc-legend"></div></div><svg class="chart" id="auc" viewBox="0 0 640 280" role="img" aria-label="ROC-AUC per classroom"></svg></div>
+    <div class="card"><p class="label">Reading the numbers</p><ul class="clean small" id="explain"></ul></div>
   </div>
-  <div class="card" style="margin-top:16px"><h2>All models on unseen classrooms — full table</h2><div class="tw"><table id="t-final"></table></div>
-    <p class="small muted">95% confidence intervals resample whole people. The old deployed model was trained on classroom_01, so its score there is not a held-out result.</p></div>
-  <div class="card" style="margin-top:16px"><h2>Within one classroom (people never seen in training)</h2><p class="small muted" id="pcv-info"></p><div class="tw"><table id="t-pcv"></table></div></div>
+  <div class="card" style="margin-top:16px"><div class="card-head"><h2>All models, per test classroom</h2><span class="small muted">Learned models were compared during development</span></div><div class="tw"><table id="t-final"></table></div>
+    <p class="small muted" style="margin-top:12px">95% intervals resample whole students. The old deployed model was trained on Classroom 01, so its score there is not a held-out result.</p></div>
+  <div class="card" style="margin-top:16px"><h2 style="margin-bottom:4px">Inside one classroom, students never seen in training</h2><p class="small muted" id="pcv-info" style="margin-bottom:12px"></p><div class="tw"><table id="t-pcv"></table></div></div>
 </section>
 
 <section class="page" id="improve">
-  <h1>Improving accuracy: two deployment settings</h1>
-  <p class="lead">Accuracy depends on what "unseen" means. A brand-new classroom with no setup is the hardest case (59%). After a short calibration on the teacher's own class, the system reaches about 71% balanced accuracy and 81% accuracy.</p>
+  <h1>New room or the teacher's own class</h1>
+  <p class="lead" id="imp-lead"></p>
   <div class="grid g2" id="imp-settings"></div>
-  <div class="grid g2" style="margin-top:16px">
-    <div class="card"><h2>Balanced accuracy by setting</h2><svg class="chart" id="imp-chart" viewBox="0 0 520 250" role="img" aria-label="Balanced accuracy by setting"></svg></div>
-    <div class="card"><h2>Why a new classroom is hard</h2><p class="small muted" style="margin-top:0">Same image model, inside each video. It can follow a student it has already seen, but it cannot judge a new person.</p><div class="tw"><table id="t-ident"></table></div></div>
+  <div class="grid g2 sec">
+    <div class="card"><h2 style="margin-bottom:16px">Balanced accuracy by setting</h2><svg class="chart" id="imp-chart" viewBox="0 0 640 270" role="img" aria-label="Balanced accuracy by setting"></svg></div>
+    <div class="card"><h2 style="margin-bottom:4px">Why a new room is hard</h2><p class="small muted" style="margin-bottom:12px">One image model inside each video. It follows a student it has seen, but cannot judge a new one</p><div class="tw"><table id="t-ident"></table></div></div>
   </div>
-  <div class="card" style="margin-top:16px"><h2>Learned models tried for the no-setup setting</h2><p class="small muted" id="imp-tried"></p><div class="tw"><table id="t-top"></table></div></div>
+  <div class="card" style="margin-top:16px"><h2 style="margin-bottom:4px">Learned models tried for a new room</h2><p class="small muted" id="imp-tried" style="margin-bottom:12px"></p><div class="tw"><table id="t-top"></table></div></div>
   <div class="grid g2" style="margin-top:16px">
-    <div class="card"><h2>Does DAiSEE help?</h2><p class="small muted" style="margin-top:0">Same BiGRU, unseen classrooms, mean over rooms.</p><div class="tw"><table id="t-daisee"></table></div>
-      <p class="small muted">Pre-training helps a little; adding DAiSEE clips to training does not. DAiSEE is webcam video of one learner (5.7% LOW), not a classroom.</p></div>
-    <div class="card"><h2>Does adding DAiSEE or SCB to the score help?</h2><p class="small muted" style="margin-top:0">Live-pipeline components, unseen classrooms, mean over rooms. Each component normalised within its own video.</p><div class="tw"><table id="t-datasets"></table></div>
-      <p class="small muted">The DAiSEE-only model applied to each student individually is at chance on classroom students; SCB behaviour cues flip between rooms. Both are shown per student in the Live demo, but the score uses motion only.</p></div>
+    <div class="card"><h2 style="margin-bottom:4px">Does DAiSEE help</h2><p class="small muted" style="margin-bottom:12px">Same BiGRU, unseen rooms, mean over rooms</p><div class="tw"><table id="t-daisee"></table></div>
+      <p class="small muted" style="margin-top:12px">Pre-training helps slightly; adding DAiSEE clips to training does not. DAiSEE is webcam video of one learner, not a classroom.</p></div>
+    <div class="card"><h2 style="margin-bottom:4px">Adding DAiSEE or SCB to the score</h2><p class="small muted" style="margin-bottom:12px">Live components, unseen rooms, development protocol</p><div class="tw"><table id="t-datasets"></table></div>
+      <p class="small muted" style="margin-top:12px">Both lowered accuracy, so they are shown per student but not used in the score.</p></div>
   </div>
-  <div class="grid g2" style="margin-top:16px">
-    <div class="card"><h2>Other datasets considered</h2><ul class="clean small">
-      <li><b>SCB</b> (classroom behaviour): used for behaviour detection and image features; its cues flip between rooms, so they are not used to score attention directly.</li>
-      <li><b>FER2013 / RAF-DB</b>: not used — faces at classroom distance are 30–60 px and emotion is not attention.</li>
-      <li><b>DIPSER</b> (54 students, 51 h, per-second attention ratings in a real classroom): the best fit for future work; access needs an application.</li>
-      <li>Published online-to-classroom transfer reaches about 71% (binary), in line with these results.</li></ul></div>
-  </div>
-  <div class="callout" style="margin-top:16px"><p><b>How to state it at the defence:</b> "In a classroom it has never seen, with no setup, the system reaches about 59% balanced accuracy, better than the neural model's 52%, because it uses the one cue that transfers: movement relative to the class. After a short labelled calibration of the teacher's own class it reaches about 71% balanced and 81% accuracy on the rest of the lesson."</p></div>
+  <div class="note" style="margin-top:16px" id="imp-say"></div>
 </section>
 
 <section class="page" id="finding">
-  <h1>Key finding: cues measured from the camera do not transfer</h1>
-  <div class="callout"><p>Head pose and gaze are measured relative to the <b>camera</b>. Attention means looking at the <b>teacher or board</b> — and the board sits somewhere different in every room. A cue that means "attentive" in one classroom means "inattentive" in another.</p></div>
+  <h1>Why a new classroom is hard</h1>
+  <p class="lead">Head pose and gaze are measured from the camera, but attention means looking at the teacher or board, which sits somewhere different in every room. A cue that means attentive in one room can mean the opposite in the next.</p>
   <div class="grid g2">
-    <div class="card"><h2>One cue, opposite meanings</h2><p class="small muted">Single-feature AUC per video. Green: high value goes with HIGH attention. Red: it goes with LOW.</p><div class="tw"><table id="t-flip"></table></div></div>
-    <div class="card"><h2>Removing camera-relative cues helps</h2><p class="small muted">Mean ROC-AUC on unseen classrooms (logistic regression), per feature variant.</p><svg class="chart" id="abl" viewBox="0 0 520 230" role="img" aria-label="Ablation"></svg></div>
+    <div class="card"><h2 style="margin-bottom:4px">One cue, opposite meanings</h2><p class="small muted" style="margin-bottom:12px">Single-cue AUC per real video. Above 0.5 goes with HIGH attention, below goes with LOW</p><div class="tw"><table id="t-flip"></table></div></div>
+    <div class="card"><h2 style="margin-bottom:4px">Removing camera-relative cues</h2><p class="small muted" style="margin-bottom:12px">Mean AUC on unseen rooms, logistic regression, development protocol</p><svg class="chart" id="abl" viewBox="0 0 560 230" role="img" aria-label="Cue variants"></svg></div>
   </div>
-  <div class="card" style="margin-top:16px"><h2>Implication</h2><p style="margin:0">The final model ignores camera-relative head/gaze channels. The principled fix — future work — is a <b>"looking at the board"</b> feature: mark the board once per camera and measure each student's head direction relative to it.</p></div>
+  <div class="note" style="margin-top:16px"><b>What follows from it.</b> The final model leaves out camera-relative head and gaze. The proposed fix is a board-relative cue: mark the board once per camera and measure each student's head direction against it. In a discussion lesson, where the students answering move most, even motion stops working.</div>
 </section>
 
 <section class="page" id="data">
-  <h1>Data &amp; labels</h1>
-  <p class="lead">Only human labels are used. Each 16-frame window (1.6 s) of a student is one sample; HIGH = attentive, LOW = not attentive.</p>
+  <h1>Data and labels</h1>
+  <p class="lead">Only human labels are used. Each student in each analysed frame is labelled HIGH (attentive) or LOW (not attentive) in CVAT, and the live pipeline is matched to those labels student by student.</p>
   <div class="grid g3" id="room-cards"></div>
   <div class="grid g2" style="margin-top:16px">
-    <div class="card"><h3>Labelling rule</h3><ul class="clean small">
-      <li><span class="pill p-high">HIGH</span> looking at teacher/board/screen, writing or reading lesson material (head down is fine), raising a hand. Short glances away count as HIGH.</li>
-      <li><span class="pill p-low">LOW</span> lasting more than ~2 s: phone, head turned far away, head on desk / sleeping, chatting, playing with objects.</li>
-      <li>Unsure → HIGH. Only clear cases are LOW.</li></ul></div>
-    <div class="card"><h3>Pretrained components (not trained here)</h3><ul class="clean small">
-      <li><b>COCO</b> via YOLO11-Pose — student detection and keypoints.</li>
-      <li><b>Gaze360</b> via L2CS-Net — gaze direction.</li>
-      <li><b>SCB-dataset</b> — classroom behaviour (hand-raise, reading, writing…).</li>
-      <li><b>DAiSEE</b> — pre-training of the attention network.</li></ul></div>
+    <div class="card"><p class="label">Labelling rule</p><ul class="clean small">
+      <li><b>HIGH</b>: looking at the teacher, board or screen, writing or reading lesson material, raising a hand. Short glances away stay HIGH</li>
+      <li><b>LOW</b>, lasting more than about 2 s: phone, head turned far away, head on the desk, chatting, playing with objects</li>
+      <li>When unsure, HIGH. Only clear cases are LOW</li></ul></div>
+    <div class="card"><p class="label">Pretrained parts, not trained here</p><ul class="clean small">
+      <li><b>COCO</b> through YOLO11-Pose: students and keypoints</li>
+      <li><b>Gaze360</b> through L2CS-Net: gaze direction</li>
+      <li><b>SCB</b>: classroom behaviour such as reading, writing, hand raised</li>
+      <li><b>DAiSEE</b>: pre-training of the attention network</li></ul></div>
   </div>
+  <div class="note" style="margin-top:16px"><b>Excluded.</b> Test 8 ("Room C") turned out to be an AI-generated clip and is left out of every result. Test 6 is excluded because every student was left at CVAT's default label.</div>
 </section>
 
 <section class="page" id="audit">
   <h1>Corrections to earlier results</h1>
-  <div class="callout warn"><p>An internal audit found leakage and metric errors in the earlier report. Every number in this dashboard comes from the corrected, leakage-free evaluation.</p></div>
+  <p class="lead">An internal audit found leakage and metric errors in an earlier report, and later found that one test room was an AI-generated clip. Every number in this dashboard comes from the corrected evaluation on real classrooms.</p>
   <div class="card"><div class="tw"><table id="t-claims"></table></div></div>
-  <div class="card" style="margin-top:16px"><h2>Quality checks</h2><div id="tests"></div></div>
+  <div class="card" style="margin-top:16px"><p class="label">Quality checks</p><div id="tests"></div></div>
 </section>
 
 <section class="page" id="limits">
-  <h1>Limitations, future work &amp; likely questions</h1>
+  <h1>Limits and likely questions</h1>
   <div class="grid g2">
-    <div class="card"><h3>Limitations</h3><ul class="clean small">
-      <li>Three labelled classrooms and short clips — confidence intervals are wide.</li>
-      <li>Attention is inferred from visible behaviour; it is not a measure of learning or cognition.</li>
-      <li>Head/gaze measured relative to the camera; removed in the final model.</li>
-      <li>One room's "non attentive" clip is staged; acted inattention may differ from real.</li>
-      <li>Recommendations are rule-based; the LLM option is not enabled.</li></ul></div>
-    <div class="card"><h3>Future work</h3><ul class="clean small">
-      <li>Board-relative gaze feature (one click per camera).</li>
-      <li>More classrooms rather than more clips of the same room.</li>
-      <li>Model on student image crops instead of 32 hand-made features.</li>
-      <li>Second annotator and Cohen's κ for label reliability.</li>
-      <li>Privacy: on-device processing, no identities stored.</li></ul></div>
+    <div class="card"><p class="label">Limits</p><ul class="clean small">
+      <li>Three real labelled classrooms and short clips, so every mean has wide uncertainty</li>
+      <li>It infers attention from visible behaviour; it does not measure learning</li>
+      <li>In a discussion lesson the movement cue reverses and the score is at chance</li>
+      <li>One clip is staged, and acted inattention may differ from real</li>
+      <li>One annotator, so label reliability (κ) is not reported</li>
+      <li>The AI coach is optional, sends only anonymised numbers and has not been evaluated with teachers</li></ul></div>
+    <div class="card"><p class="label">Next steps</p><ul class="clean small">
+      <li>More labelled classrooms with different lesson styles, such as DIPSER</li>
+      <li>A second annotator for every new video</li>
+      <li>A board-relative gaze cue, one click per camera</li>
+      <li>A calibration step in the dashboard: label the first minutes of a class</li>
+      <li>Live streaming with a faster detector</li></ul></div>
   </div>
-  <h2 style="margin-top:22px">Likely questions</h2>
+  <h2 style="margin:40px 0 12px">Likely questions</h2>
   <div class="qa" id="qa"></div>
 </section>
 
@@ -313,11 +427,13 @@ const pct = v => v==null ? "—" : (v*100).toFixed(1)+"%";
 const f2 = v => v==null ? "—" : Number(v).toFixed(2);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-const ROOMNAME = {classroom_01:"Classroom 01 (computer lab)", room_B:"Room B (seminar)", room_C:"Room C", room_D:"Room D"};
+const sid = n => `<span class="sid">#${String(n).padStart(2,"0")}</span>`;
+const ROOMNAME = {classroom_01:"Classroom 01", room_B:"Room B", room_C:"Room C (AI clip)", room_D:"Room D"};
+const ROOMDESC = {classroom_01:"Computer lab, two clips", room_B:"Seminar room, one staged clip", room_D:"Computer lab, discussion lesson"};
 
-if(!D){document.querySelector("main").innerHTML='<div class="empty">data.js missing — run <code>python scripts/build_defence_dashboard.py</code></div>';return;}
+if(!D){document.querySelector("main").innerHTML='<div class="empty">data.js is missing. Run python scripts/build_defence_dashboard.py</div>';return;}
 
-/* nav + theme */
+/* nav and theme */
 const show = id => { document.querySelectorAll(".page").forEach(p=>p.classList.toggle("on",p.id===id));
   document.querySelectorAll("nav button[data-p]").forEach(b=>b.classList.toggle("on",b.dataset.p===id));
   try{localStorage.setItem("dash-page",id)}catch(e){} window.scrollTo(0,0); if(id==="demo") drawTimeline();
@@ -329,23 +445,22 @@ try{const t=localStorage.getItem("dash-theme"); if(t) document.documentElement.d
 $("#built").textContent = "Built "+D.built;
 
 /* overview */
-const fm = D.final_model, un = fm.unseen;
-const kpi = (v,l,s,cls="") => `<div class="card kpi"><div class="v ${cls}">${v}</div><div class="l">${l}</div>${s?`<div class="s">${s}</div>`:""}</div>`;
+const fm = D.final_model, un = fm.unseen, IMP = D.improvement, c30 = IMP && IMP.calibrated["30%"];
+const stat = (v,l,s,accent) => `<div class="card stat"><div class="v${accent?" accent":""}">${v}</div><div class="l">${l}</div>${s?`<div class="s">${s}</div>`:""}</div>`;
 const nRooms = Object.keys(D.rooms).length;
 $("#kpis").innerHTML =
-  kpi(nRooms, "Human-labelled classrooms", "plus an unlabelled lecture-hall demo") +
-  kpi(D.human_windows.toLocaleString(), "Labelled student windows", (D.human_low/D.human_windows*100).toFixed(1)+"% LOW") +
-  kpi(pct(un.balanced_accuracy), "Balanced accuracy, new classroom", "mean over unseen rooms; chance 50%") +
-  kpi(D.tests.passed!=null ? D.tests.passed+" / "+(D.tests.passed+D.tests.failed) : "—", "Automated tests passing", D.tests.summary);
-const _c30 = D.improvement && D.improvement.calibrated["30%"];
-$("#headline").innerHTML = `In a classroom it has never seen, with no setup, the final model reaches <b>${pct(un.balanced_accuracy)}</b> balanced accuracy (AUC ${f2(un.roc_auc)}; chance 50% / 0.5), better than the neural model (52%).` +
-  (_c30 ? ` After a short per-class calibration: <b>${pct(_c30.balacc)}</b> balanced accuracy and <b>${pct(_c30.acc)}</b> accuracy on the rest of the lesson.` : "") +
-  ` Detection, tracking and alerts work reliably; telling attention apart in a new room is the open problem, and we show why.`;
+  stat(nRooms, "Real labelled classrooms", "plus an unlabelled lecture video") +
+  stat(D.human_windows.toLocaleString(), "Labelled student-frames", (D.human_low/D.human_windows*100).toFixed(1)+"% LOW") +
+  stat(pct(un.balanced_accuracy), "Balanced accuracy in a new room", "chance is 50%") +
+  stat(c30?pct(c30.acc):"—", "Accuracy in the teacher's own class", c30?"after labelling the first 30% of a lesson, "+pct(c30.balacc)+" balanced":"", true);
+$("#headline").innerHTML = `In a real classroom it has never seen, the system reaches ${pct(un.balanced_accuracy)} balanced accuracy (AUC ${f2(un.roc_auc)}), only modestly above chance and at chance in a discussion lesson.` +
+  (c30 ? ` Once a teacher labels the first part of their own lesson, it reaches ${pct(c30.balacc)} balanced accuracy and ${pct(c30.acc)} accuracy on the rest.` : "") +
+  ` Detection, tracking and alerts work reliably; judging attention in a new room is the open problem, and the evidence pages show why.`;
 
-/* demo */
+/* lesson view */
 const pick = $("#pick"), vid = $("#vid");
 let cur = null;
-const ALL = D.demos.slice();          // demos + uploaded analyses
+const ALL = D.demos.slice();
 function refreshPick(selectIdx){
   const up = ALL.filter(a=>a.room==="uploaded"), demo = ALL.filter(a=>a.room!=="uploaded");
   const opt = a => `<option value="${ALL.indexOf(a)}">${esc(a.title)}</option>`;
@@ -354,34 +469,37 @@ function refreshPick(selectIdx){
   if(selectIdx!=null) pick.value = String(selectIdx);
 }
 refreshPick();
-if(!ALL.length) $("#demo").insertAdjacentHTML("beforeend",'<div class="empty">No demo videos built yet.</div>');
+if(!ALL.length) $("#demo").insertAdjacentHTML("beforeend",'<div class="empty">No demo videos built yet</div>');
 function loadDemo(i){
   cur = ALL[i]; if(!cur) return;
   vid.src = cur.video; vid.poster = cur.poster;
-  $("#demo-tag").innerHTML = cur.room==="uploaded" ? `<span class="pill p-warn">uploaded ${esc(cur.uploaded_at||"")}</span>` :
-    cur.labelled ? '<span class="pill p-acc">human-labelled room</span>' : '<span class="pill p-mute">no labels — demo only</span>';
-  $("#demo-kpis").innerHTML = kpi(cur.students_tracked,"Students tracked") + kpi(cur.class_mean==null?"—":cur.class_mean.toFixed(0),"Mean class score","0–100; ≥50 = HIGH") +
-    kpi(cur.low_share==null?"—":cur.low_share.toFixed(0)+"%","Average share LOW") + kpi(cur.alerts.length,"Teacher alerts", cur.duration.toFixed(0)+" s of video");
-  $("#alerts").innerHTML = cur.alerts.length ? cur.alerts.map((a,k)=>`<div class="alert" data-t="${a.t}" tabindex="0"><div class="h"><span>${a.t.toFixed(1)} s · Student ${a.student}</span><span class="pill ${a.kind==="sustained"?"p-low":"p-warn"}">${a.kind}</span></div><p><b>Cue:</b> ${esc(a.cue)} · score ${a.score.toFixed(0)}</p><p>${esc(a.recommendation)}</p></div>`).join("") : '<div class="empty small">No alerts in this clip.</div>';
-  document.querySelectorAll(".alert").forEach(el=>{const go=()=>{vid.currentTime=+el.dataset.t; vid.play().catch(()=>{});}; el.onclick=go; el.onkeydown=e=>{if(e.key==="Enter")go();};});
+  $("#demo-tag").innerHTML = cur.room==="uploaded" ? `<span class="tag">Uploaded ${esc(cur.uploaded_at||"")}</span>` :
+    cur.labelled ? '<span class="tag">Human-labelled room</span>' : '<span class="tag">No labels, demo only</span>';
+  $("#demo-kpis").innerHTML = stat(cur.students_tracked,"Students tracked") + stat(cur.class_mean==null?"—":cur.class_mean.toFixed(0),"Mean class score","0 to 100, 50 or above is HIGH") +
+    stat(cur.low_share==null?"—":cur.low_share.toFixed(0)+"%","Average share LOW") + stat(cur.alerts.length,"Teacher alerts", cur.duration.toFixed(0)+" s of video", true);
+  $("#alerts").innerHTML = cur.alerts.length ? cur.alerts.map((a,k)=>`<div class="alert" data-t="${a.t}" tabindex="0"><div class="h"><span class="t">${sid(a.student)}<span class="mono small t2">${a.t.toFixed(1)} s</span></span><span class="dot ${a.kind==="sustained"?"neg":"warn"}">${esc(a.kind)}</span></div><p class="cue">${esc(a.cue)}, score <span class="mono">${a.score.toFixed(0)}</span></p><p class="rec">${esc(a.recommendation)}</p>${a.ai?"":`<button class="ai-btn ai-adv" type="button" data-k="${k}"><svg class="ic"><use href="#i-coach"/></svg>Ask AI coach</button>`}<div class="ai-slot">${a.ai?adviceHTML(a.ai):""}</div></div>`).join("") : '<div class="empty small">No alerts in this clip</div>';
+  document.querySelectorAll(".alert").forEach(el=>{const go=()=>{vid.currentTime=+el.dataset.t; vid.play().catch(()=>{});}; el.onclick=go; el.onkeydown=e=>{if(e.key==="Enter"&&e.target===el)go();};});
+  document.querySelectorAll(".ai-adv").forEach(b=>{b.onclick=e=>{e.stopPropagation(); aiAdvice(+b.dataset.k, b);};});
+  $("#ai-summary").innerHTML = cur.ai_summary ? summaryHTML(cur.ai_summary) : ""; aiApply();
+  $("#ai-summary-btn").style.display = cur.ai_summary ? "none" : "";
   const hasDz = cur.students.some(s=>s.daisee!=null), hasScb = cur.students.some(s=>s.scb);
-  $("#students").innerHTML = `<tr><th>Student</th><th class="n">Windows</th><th>Attention score</th><th class="n">% LOW</th><th>Most common cue</th>${hasScb?'<th title="SCB-dataset behaviour detector (shown, not used in the score)">SCB behaviour</th>':""}${hasDz?'<th class="n" title="DAiSEE-only network applied to this student (shown, not used in the score)">DAiSEE engagement</th><th class="n" title="DAiSEE boredom rating, 0-3">DAiSEE boredom</th>':""}<th class="n">Alerts</th></tr>` +
-    cur.students.map(s=>`<tr><td>#${s.id}</td><td class="n">${s.n}</td><td style="min-width:140px"><div style="display:flex;gap:8px;align-items:center"><div class="bar" style="flex:1"><div style="width:${s.mean}%;background:${s.mean>=50?"var(--high)":"var(--low)"}"></div></div><span>${s.mean.toFixed(0)}</span></div></td><td class="n">${s.low_pct.toFixed(0)}%</td><td>${esc(s.cue)}</td>${hasScb?`<td title="mean probability ${s.scb_p!=null?s.scb_p:"—"}">${s.scb && s.scb_p>=0.3?esc(s.scb):'<span class="muted">no clear behaviour</span>'}</td>`:""}${hasDz?`<td class="n">${s.daisee!=null?s.daisee.toFixed(0):"—"}</td><td class="n">${s.daisee_aux?Math.min(3,Math.max(0,s.daisee_aux[1])).toFixed(2):"—"}</td>`:""}<td class="n">${s.alerts||""}</td></tr>`).join("");
+  $("#students").innerHTML = `<thead><tr><th>Student</th><th class="n">Windows</th><th>Attention score</th><th class="n">Time LOW</th><th>Most common cue</th>${hasScb?'<th title="SCB behaviour detector, shown for context">SCB behaviour</th>':""}${hasDz?'<th class="n" title="DAiSEE network on this student, shown for context">DAiSEE engagement</th><th class="n" title="DAiSEE boredom rating, 0 to 3">Boredom</th>':""}<th class="n">Alerts</th></tr></thead><tbody>` +
+    cur.students.map(s=>`<tr><td>${sid(s.id)}</td><td class="n">${s.n}</td><td style="min-width:160px"><div style="display:flex;gap:8px;align-items:center"><div class="bar" style="flex:1"><div style="width:${s.mean}%;background:${s.mean>=50?"var(--pos)":"var(--neg)"}"></div></div><span class="mono small">${s.mean.toFixed(0)}</span></div></td><td class="n">${s.low_pct.toFixed(0)}%</td><td class="t2">${esc(s.cue)}</td>${hasScb?`<td class="t2" title="mean probability ${s.scb_p!=null?s.scb_p:"—"}">${s.scb && s.scb_p>=0.3?esc(s.scb):'<span class="muted">no clear behaviour</span>'}</td>`:""}${hasDz?`<td class="n">${s.daisee!=null?s.daisee.toFixed(0):"—"}</td><td class="n">${s.daisee_aux?Math.min(3,Math.max(0,s.daisee_aux[1])).toFixed(2):"—"}</td>`:""}<td class="n">${s.alerts||""}</td></tr>`).join("") + "</tbody>";
   $("#students-note").style.display = (hasDz||hasScb) ? "block" : "none";
-  drawTimeline(); drawHeat();
+  zoneSel=null; drawTimeline(); drawHeat(); drawZones();
 }
 pick.onchange = () => loadDemo(+pick.value);
 
-/* ---- seat heatmap ---- */
+/* seat heatmap */
 let hmMode = "mean";
 document.querySelectorAll("[data-hm]").forEach(b=>b.onclick=()=>{hmMode=b.dataset.hm;
   document.querySelectorAll("[data-hm]").forEach(x=>x.classList.toggle("on",x===b)); drawHeat();});
-function heatColor(v){ // 0 red -> 50 amber -> 100 green
-  const c=[[224,49,49],[245,159,0],[47,158,68]], t=Math.max(0,Math.min(100,v))/50, i=Math.min(1,Math.floor(t)), f=t-i;
+function heatColor(v){ // 0 red, 50 amber, 100 green
+  const c=[[214,69,69],[217,162,58],[63,158,99]], t=Math.max(0,Math.min(100,v))/50, i=Math.min(1,Math.floor(t)), f=t-i;
   const a=c[i], b=c[i+1]; return `rgb(${a.map((x,k)=>Math.round(x+(b[k]-x)*f)).join(",")})`;
 }
 function seatValue(s){
-  if(hmMode==="low") return 100 - s.low_pct;               // high value = rarely LOW
+  if(hmMode==="low") return 100 - s.low_pct;
   if(hmMode==="follow"){ const t=vid.currentTime||0; let best=null, bd=1e9;
     for(const p of s.series){const d=Math.abs(p[0]-t); if(d<bd){bd=d;best=p;}}
     return best && bd<=1.5 ? best[1] : null; }
@@ -393,30 +511,119 @@ function drawHeat(){
   svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
   let g=`<defs><filter id="hb" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${W*0.018}"/></filter></defs>`;
   g+=`<image href="${cur.poster}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice" opacity=".55"/>`;
-  g+=`<rect width="${W}" height="${H}" fill="#000" opacity=".25"/>`;
+  g+=`<rect width="${W}" height="${H}" fill="#000" opacity=".3"/>`;
   const vals = seats.map(seatValue);
   seats.forEach((s,i)=>{const v=vals[i]; if(v==null) return; const r=Math.max(s.w*W,s.h*H)*0.62;
-    g+=`<circle cx="${s.cx*W}" cy="${s.cy*H}" r="${r}" fill="${heatColor(v)}" opacity=".78" filter="url(#hb)"/>`;});
+    g+=`<circle cx="${s.cx*W}" cy="${s.cy*H}" r="${r}" fill="${heatColor(v)}" opacity=".72" filter="url(#hb)"/>`;});
   seats.forEach((s,i)=>{const v=vals[i]; const x=s.cx*W, y=s.cy*H;
-    g+=`<g><title>Student ${s.id}: ${v==null?"not visible now":Math.round(v)+(hmMode==="low"?" (100 − % time LOW)":"/100")} · ${esc(s.cue)}</title>`+
-       `<circle cx="${x}" cy="${y}" r="${W*0.013}" fill="${v==null?"#666":heatColor(v)}" stroke="#fff" stroke-width="2"/>`+
+    g+=`<g><title>Student #${s.id}: ${v==null?"not visible now":Math.round(v)+(hmMode==="low"?" (100 minus % time LOW)":" of 100")}, ${esc(s.cue)}</title>`+
+       `<circle cx="${x}" cy="${y}" r="${W*0.011}" fill="${v==null?"#666":heatColor(v)}" stroke="#fff" stroke-width="1.5"/>`+
        `<text x="${x}" y="${y-W*0.02}" text-anchor="middle">${v==null?"–":Math.round(v)}</text></g>`;});
   svg.innerHTML=g;
-  $("#hm-lo").textContent = hmMode==="low" ? "often LOW" : "LOW (0)";
-  $("#hm-hi").textContent = hmMode==="low" ? "rarely LOW" : "HIGH (100)";
-  $("#hm-note").textContent = hmMode==="follow" ? `at ${(vid.currentTime||0).toFixed(1)} s — play the video to watch it change` :
-    hmMode==="low" ? "share of the clip each student was scored LOW" : `mean attention score per student over the clip · ${seats.length} seats`;
+  $("#hm-lo").textContent = hmMode==="low" ? "Often LOW" : "LOW, 0";
+  $("#hm-hi").textContent = hmMode==="low" ? "Rarely LOW" : "HIGH, 100";
+  $("#hm-note").textContent = hmMode==="follow" ? `At ${(vid.currentTime||0).toFixed(1)} s, play the video to see it change` :
+    hmMode==="low" ? "Share of the clip each student was scored LOW" : `Mean score per student over the clip, ${seats.length} seats`;
 }
 let hmTick=0;
 vid.addEventListener("timeupdate",()=>{ if(hmMode==="follow"){ const now=performance.now(); if(now-hmTick>250){hmTick=now; drawHeat();} } });
 vid.addEventListener("seeked",()=>{ if(hmMode==="follow") drawHeat(); });
 
-/* ---- upload & background analysis ---- */
+/* seat groups (same rule as src/attention_pipeline/zones.py: tertiles of seat position) */
+const ZROWS=["Back","Middle","Front"], ZCOLS=["left","centre","right"];
+let ZONES=null, zoneSel=null;
+function quantile(sorted,q){ const pos=(sorted.length-1)*q, lo=Math.floor(pos), hi=Math.ceil(pos); return sorted[lo]+(sorted[hi]-sorted[lo])*(pos-lo); }
+function tertileCuts(v){ const s=[...v].sort((a,b)=>a-b); return [quantile(s,1/3), quantile(s,2/3)]; }
+function relColor(v, ref){ // difference from the class average, +-15 points at full colour
+  const t=Math.max(-1,Math.min(1,(v-ref)/15)), n=[120,120,126], lo=[214,69,69], hi=[63,158,99], e=t<0?lo:hi, f=Math.abs(t);
+  return `rgb(${n.map((x,k)=>Math.round(x+(e[k]-x)*f)).join(",")})`; }
+function computeZones(p){
+  const seats=p.seats||[]; if(!seats.length) return null;
+  const yc=tertileCuts(seats.map(s=>s.cy)), xc=tertileCuts(seats.map(s=>s.cx));
+  const idx=(v,c)=> v<=c[0]?0 : v<=c[1]?1 : 2;
+  const dur=p.duration || 1, bin=Math.max(0.5, Math.round(dur/40*2)/2), nb=Math.max(1,Math.ceil(dur/bin));
+  const groups={}, studentZone={};
+  seats.forEach(s=>{ const r=idx(s.cy,yc), c=idx(s.cx,xc), k=r+"_"+c; (groups[k]=groups[k]||{row:r,col:c,members:[]}).members.push(s); studentZone[s.id]=ZROWS[r]+" "+ZCOLS[c]; });
+  const zones=Object.values(groups).sort((a,b)=>a.row-b.row||a.col-b.col).map(g=>{
+    const cells=Array.from({length:nb},()=>[]);
+    g.members.forEach(s=>(s.series||[]).forEach(([t,v])=>cells[Math.min(nb-1,Math.floor(t/bin))].push(v)));
+    const series=cells.map(x=>x.length? Math.round(x.reduce((a,b)=>a+b,0)/x.length*10)/10 : null);
+    let worst=null; series.forEach((v,i)=>{ if(v!=null&&(!worst||v<worst[1])) worst=[i,v]; });
+    const ids=new Set(g.members.map(s=>s.id));
+    return {zone:ZROWS[g.row]+" "+ZCOLS[g.col], row:g.row, col:g.col, students:g.members.length,
+      mean:Math.round(g.members.reduce((a,s)=>a+s.mean,0)/g.members.length*10)/10,
+      pct_low:Math.round(g.members.reduce((a,s)=>a+s.low_pct,0)/g.members.length*10)/10,
+      alerts:(p.alerts||[]).filter(a=>ids.has(a.student)).length,
+      alertTimes:(p.alerts||[]).filter(a=>ids.has(a.student)).map(a=>a.t),
+      weakest_time_s: worst? Math.round(worst[0]*bin*10)/10 : null, weakest_score: worst? worst[1] : null, series};
+  });
+  return {zones, yc, xc, bin, nb, studentZone};
+}
+function drawZones(){
+  const map=$("#zone-map"), tsvg=$("#zone-time"); if(!cur||!map) return;
+  ZONES=computeZones(cur);
+  if(!ZONES){ map.innerHTML=""; tsvg.innerHTML=""; $("#zone-detail").innerHTML='<p class="small muted">No seat positions for this video</p>'; return; }
+  if(!zoneSel || !ZONES.zones.some(z=>z.zone===zoneSel)) zoneSel=[...ZONES.zones].sort((a,b)=>a.mean-b.mean)[0].zone;
+  const fw=cur.frame?.[0]||16, fh=cur.frame?.[1]||9, W=1000, H=Math.round(1000*fh/fw);
+  const xb=[0,ZONES.xc[0],ZONES.xc[1],1], yb=[0,ZONES.yc[0],ZONES.yc[1],1];
+  map.setAttribute("viewBox",`0 0 ${W} ${H}`); const ref=cur.class_mean!=null?cur.class_mean:50;
+  let g=`<image href="${cur.poster}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice" opacity=".5"/><rect width="${W}" height="${H}" fill="#000" opacity=".35"/>`;
+  ZONES.zones.forEach(z=>{ const x=xb[z.col]*W, y=yb[z.row]*H, w=(xb[z.col+1]-xb[z.col])*W, h=(yb[z.row+1]-yb[z.row])*H, on=z.zone===zoneSel;
+    g+=`<g data-z="${esc(z.zone)}"><title>${esc(z.zone)}: mean ${z.mean}, ${z.pct_low}% of time LOW, ${z.alerts} alerts, ${z.students} students</title>`+
+       `<rect x="${x+2}" y="${y+2}" width="${Math.max(0,w-4)}" height="${Math.max(0,h-4)}" rx="8" fill="${relColor(z.mean,ref)}" fill-opacity="${on?.62:.45}" stroke="${on?css("--accent"):"rgba(255,255,255,.3)"}" stroke-width="${on?4:1.5}"/>`;
+    const fs=Math.max(13,Math.min(20,w/12)), big=h>=fs*3.2 && w>=fs*7;
+    if(big) g+=`<text class="zn" x="${x+12}" y="${y+12+fs}" style="font-size:${fs}px">${esc(z.zone)}</text>`+
+       `<text x="${x+12}" y="${y+12+fs*2.3}" style="font-size:${fs*.9}px">${Math.round(z.mean)} · ${Math.round(z.pct_low)}% LOW${z.alerts?` · ${z.alerts} alert${z.alerts===1?"":"s"}`:""}</text>`;
+    else g+=`<text x="${x+w/2}" y="${y+h/2+fs*.35}" text-anchor="middle" style="font-size:${fs}px">${Math.round(z.mean)}</text>`;
+    g+=`</g>`; });
+  map.innerHTML=g;
+  map.querySelectorAll("[data-z]").forEach(el=>el.onclick=()=>{zoneSel=el.dataset.z; drawZones();});
+  // group x time heatmap
+  const TW=640, TH=320, L=104, R=8, T=8, B=24, rows=ZONES.zones, rh=(TH-T-B)/rows.length, cw=(TW-L-R)/ZONES.nb;
+  let h=``;
+  rows.forEach((z,i)=>{ const y=T+i*rh, on=z.zone===zoneSel;
+    h+=`<g data-z="${esc(z.zone)}"><text class="rl" x="${L-10}" y="${y+rh/2+4}" text-anchor="end" style="${on?"fill:var(--text);font-weight:500":""}">${esc(z.zone)}</text>`;
+    z.series.forEach((v,j)=>{ h+=`<rect x="${L+j*cw}" y="${y+1}" width="${Math.max(1,cw-1)}" height="${Math.max(1,rh-2)}" fill="${v==null?css("--raised"):relColor(v,ref)}"><title>${esc(z.zone)}, ${(j*ZONES.bin).toFixed(1)}–${((j+1)*ZONES.bin).toFixed(1)} s: ${v==null?"no students visible":v+" ("+(v>=ref?"+":"")+(v-ref).toFixed(1)+" vs class)"}</title></rect>`; });
+    z.alertTimes.forEach(t=>{ const xx=L+t/ZONES.bin*cw; h+=`<rect x="${xx-1.5}" y="${y+rh*.2}" width="3" height="${rh*.6}" rx="1" fill="#111" opacity=".85"><title>Alert at ${t} s</title></rect>`; });
+    if(on) h+=`<rect x="${L-1}" y="${y}" width="${TW-L-R+1}" height="${rh}" fill="none" stroke="${css("--accent")}" stroke-width="2" rx="2"/>`;
+    h+=`</g>`; });
+  const step = cur.duration>30?10:cur.duration>12?5:2;
+  for(let t=0;t<=cur.duration;t+=step) h+=`<text x="${L+t/ZONES.bin*cw}" y="${TH-6}" text-anchor="middle">${t}s</text>`;
+  h+=`<line id="zph" x1="${L}" x2="${L}" y1="${T}" y2="${TH-B}" stroke="${css("--text")}" stroke-width="1.5" opacity=".6"/>`;
+  tsvg.innerHTML=h; tsvg._zx=t=>L+t/ZONES.bin*cw;
+  tsvg.querySelectorAll("[data-z]").forEach(el=>el.onclick=()=>{zoneSel=el.dataset.z; drawZones();});
+  zoneDetail();
+}
+function zoneDetail(){
+  const z=ZONES.zones.find(q=>q.zone===zoneSel); if(!z) return;
+  const rank=[...ZONES.zones].sort((a,b)=>a.mean-b.mean).findIndex(q=>q.zone===z.zone)+1;
+  $("#zone-detail").innerHTML=`<div class="card-head" style="margin-bottom:0"><h2>${esc(z.zone)}</h2><span class="small muted">${rank===1?"Weakest group in this lesson":"Rank "+rank+" of "+ZONES.zones.length+", 1 is weakest"}</span></div>
+    <div class="zstats"><div><div class="v">${z.students}</div><div class="l">students</div></div><div><div class="v">${Math.round(z.mean)}</div><div class="l">mean score, class ${cur.class_mean!=null?Math.round(cur.class_mean):"—"}</div></div>
+    <div><div class="v">${Math.round(z.pct_low)}%</div><div class="l">time LOW</div></div><div><div class="v">${z.alerts}</div><div class="l">alerts</div></div>
+    <div><div class="v">${z.weakest_time_s!=null?z.weakest_time_s.toFixed(1)+" s":"—"}</div><div class="l">weakest moment${z.weakest_score!=null?", score "+Math.round(z.weakest_score):""}</div></div></div>
+    <button class="ai-btn" id="zone-ai" type="button" style="margin-top:16px"><svg class="ic"><use href="#i-coach"/></svg>Ask AI coach about this group</button><div id="zone-ai-slot"></div>`;
+  const b=$("#zone-ai"); if(z.ai){ b.style.display="none"; $("#zone-ai-slot").innerHTML=adviceHTML(z.ai); }
+  b.onclick=()=>aiGroup(z, b); aiApply();
+}
+async function aiGroup(z, btn){
+  if(!AI||!AI.available) return;
+  btn.disabled=true; btn.innerHTML=AI_LABEL+"Asking";
+  try{
+    const r=await fetch("api/llm/group",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({group:{zone:z.zone,students:z.students,mean:z.mean,pct_low:z.pct_low,alerts:z.alerts,weakest_time_s:z.weakest_time_s,weakest_score:z.weakest_score},
+        context:{...aiContext(), groups:ZONES.zones.map(q=>({zone:q.zone,mean:q.mean,pct_low:q.pct_low}))}})});
+    const j=await r.json(); if(!j.ok) throw new Error(j.error);
+    z.ai=j.advice; btn.style.display="none"; $("#zone-ai-slot").innerHTML=adviceHTML(j.advice);
+  }catch(e){ $("#zone-ai-slot").innerHTML=aiErr(e.message); btn.disabled=false; btn.innerHTML=AI_LABEL+"Ask AI coach about this group"; }
+}
+vid.addEventListener("timeupdate",()=>{ const ph=document.getElementById("zph"), t=$("#zone-time"); if(ph&&t._zx){ const xx=t._zx(vid.currentTime); ph.setAttribute("x1",xx); ph.setAttribute("x2",xx);} });
+
+/* upload and background analysis */
 const isServer = location.protocol.startsWith("http");
 const drop=$("#drop"), fileIn=$("#file");
-function upRow(a){ return `<div class="up-row"><div><b>${esc(a.title)}</b><div class="muted small">${esc(a.uploaded_at||"")} · ${a.students_tracked} students · ${a.duration.toFixed(0)} s · ${a.alerts.length} alerts</div></div><button class="btn" data-open="${ALL.indexOf(a)}">Open</button></div>`; }
+function upRow(a){ return `<div class="up-row"><div><div style="font-weight:500">${esc(a.title)}</div><div class="muted small">${esc(a.uploaded_at||"")}, ${a.students_tracked} students, ${a.duration.toFixed(0)} s, ${a.alerts.length} alerts</div></div><button class="btn sec sm" data-open="${ALL.indexOf(a)}">Open</button></div>`; }
 function renderUploads(){ const up=ALL.filter(a=>a.room==="uploaded");
-  $("#up-list").innerHTML = up.length ? up.map(upRow).join("") : "None yet.";
+  $("#up-list").innerHTML = up.length ? up.map(upRow).join("") : "None yet";
   document.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>openAnalysis(+b.dataset.open)); }
 function openAnalysis(i){ refreshPick(i); loadDemo(i); show("demo"); }
 function addUpload(p){ const k=ALL.findIndex(a=>a.key===p.key); if(k>=0) ALL[k]=p; else ALL.push(p); refreshPick(); renderUploads(); return ALL.findIndex(a=>a.key===p.key); }
@@ -429,26 +636,26 @@ function loadUploads(){
 }
 window.loadUploads = loadUploads;
 if(isServer) loadUploads(); else { $("#no-server").style.display="block"; drop.classList.add("busy"); }
-function setJob(pct, stage){ $("#job").style.display="block"; $("#job-bar").style.width=Math.round(pct*100)+"%";
-  $("#job-pct").textContent=Math.round(pct*100)+"%"; $("#job-stage").textContent=stage; }
+function setJob(p, stage){ $("#job").style.display="block"; $("#job-bar").style.transform=`scaleX(${Math.max(0,Math.min(1,p))})`;
+  $("#job-pct").textContent=Math.round(p*100)+"%"; $("#job-stage").textContent=stage; }
 function startUpload(file){
   if(!file||!isServer) return;
   drop.classList.add("busy"); $("#job-done").style.display="none"; $("#job-name").textContent=file.name;
   const fd=new FormData(); fd.append("video",file);
   const xhr=new XMLHttpRequest(); xhr.open("POST","api/upload");
-  xhr.upload.onprogress=e=>{ if(e.lengthComputable) setJob(0.1*e.loaded/e.total, `Uploading… ${(e.loaded/1048576).toFixed(0)} / ${(e.total/1048576).toFixed(0)} MB`); };
+  xhr.upload.onprogress=e=>{ if(e.lengthComputable) setJob(0.1*e.loaded/e.total, `Uploading, ${(e.loaded/1048576).toFixed(0)} of ${(e.total/1048576).toFixed(0)} MB`); };
   xhr.onload=()=>{ let r={}; try{r=JSON.parse(xhr.responseText);}catch(e){}
     if(xhr.status!==200||!r.job_id){ setJob(0, "Upload failed: "+(r.error||xhr.status)); drop.classList.remove("busy"); return; }
     poll(r.job_id); };
-  xhr.onerror=()=>{ setJob(0,"Upload failed — is the dashboard server still running?"); drop.classList.remove("busy"); };
-  setJob(0,"Uploading…"); xhr.send(fd);
+  xhr.onerror=()=>{ setJob(0,"Upload failed. Is the dashboard server still running?"); drop.classList.remove("busy"); };
+  setJob(0,"Uploading"); xhr.send(fd);
 }
 function poll(id){
   fetch("api/job/"+id).then(r=>r.json()).then(j=>{
-    if(j.status==="error"){ setJob(1,"Failed: "+(j.error||"unknown error")); $("#job-bar").style.background="var(--low)"; drop.classList.remove("busy"); return; }
-    if(j.status==="done" && j.payload){ setJob(1,"Done — analysis complete."); drop.classList.remove("busy");
+    if(j.status==="error"){ setJob(1,"Failed: "+(j.error||"unknown error")); $("#job-bar").style.background="var(--neg)"; drop.classList.remove("busy"); return; }
+    if(j.status==="done" && j.payload){ setJob(1,"Analysis complete"); drop.classList.remove("busy");
       const i=addUpload(j.payload); $("#job-done").style.display="block"; $("#job-open").onclick=()=>openAnalysis(i); return; }
-    setJob(0.1+0.9*(j.progress||0), j.stage||"Working…"); setTimeout(()=>poll(id),1000);
+    setJob(0.1+0.9*(j.progress||0), j.stage||"Working"); setTimeout(()=>poll(id),1000);
   }).catch(()=>setTimeout(()=>poll(id),2000));
 }
 drop.addEventListener("click",e=>{ if(e.target!==fileIn) fileIn.click(); e.preventDefault(); });
@@ -457,23 +664,75 @@ fileIn.onchange=()=>startUpload(fileIn.files[0]);
 ["dragenter","dragover"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault(); drop.classList.add("over");}));
 ["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault(); drop.classList.remove("over");}));
 drop.addEventListener("drop",e=>startUpload(e.dataTransfer.files[0]));
+
+/* AI coach (optional LLM; the rule-based advice always stays) */
+var AI;
+function aiApply(){
+  if(!AI) AI={available:false, reason:"Start the dashboard with launch_defence_dashboard.py to use the AI coach"};
+  const st=$("#ai-status");
+  if(st){ st.className = "dot " + (AI.available ? "acc" : "");
+    st.textContent = AI.available ? "AI coach, "+AI.model : "AI coach off";
+    st.title = AI.available ? "Advice from "+AI.provider+" ("+AI.model+"). Only anonymised numbers are sent, never video or images" : AI.reason; }
+  document.querySelectorAll(".ai-btn").forEach(b=>{ b.disabled=!AI.available; b.title = AI.available ? "Sends only anonymised numbers, no video" : AI.reason; });
+}
+fetch("api/llm/status").then(r=>r.json()).then(j=>{AI=j; aiApply();}).catch(()=>aiApply());
+function aiContext(){ return {students_tracked:cur.students_tracked, class_mean_score:cur.class_mean, share_low_percent:cur.low_share,
+  lesson_seconds:cur.duration, alerts_in_lesson:cur.alerts.length}; }
+function aiErr(msg){ return `<div class="ai-box"><p>The AI coach is unavailable (${esc(msg||"request failed")}). The rule-based advice still applies.</p></div>`; }
+const AI_LABEL = '<svg class="ic"><use href="#i-coach"/></svg>';
+function adviceHTML(v){ return `<div class="ai-box" onclick="event.stopPropagation()"><p><b>Why</b> ${esc(v.explanation)}</p><p><b>Do now</b> ${esc(v.teaching_recommendation)}</p><p><b>Approach</b> ${esc(v.intervention_suggestion)}</p><div class="src">AI coach, ${esc(v.source)}, ${esc(v.confidence||"low")} confidence. A suggestion only; the teacher decides</div></div>`; }
+function summaryHTML(v){ const li=x=>(x||[]).map(t=>`<li>${esc(t)}</li>`).join("");
+  return `<div class="ai-box" style="margin:0 0 12px"><p><b>Lesson summary</b></p><p>${esc(v.summary)}</p>${v.moments&&v.moments.length?`<p style="margin-top:8px"><b>Key moments</b></p><ul>${li(v.moments)}</ul>`:""}<p style="margin-top:8px"><b>For the next lesson</b></p><ul>${li(v.suggestions)}</ul><div class="src">${esc(v.caveat||"")} AI coach, ${esc(v.source||"")}</div></div>`; }
+async function aiAdvice(k, btn){
+  if(!AI.available) return;
+  const slot=btn.nextElementSibling, a=cur.alerts[k];
+  btn.disabled=true; btn.innerHTML=AI_LABEL+"Asking";
+  try{
+    const r=await fetch("api/llm/advise",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({alert:{t:a.t,student:a.student,kind:a.kind,score:a.score,cue:a.cue,zone:ZONES?ZONES.studentZone[a.student]:null}, context:aiContext()})});
+    const j=await r.json();
+    if(!j.ok) throw new Error(j.error);
+    a.ai=j.advice; slot.innerHTML=adviceHTML(j.advice);
+    btn.style.display="none";
+  }catch(e){ slot.innerHTML=aiErr(e.message); btn.disabled=false; btn.innerHTML=AI_LABEL+"Ask AI coach"; }
+}
+async function aiSummary(){
+  if(!AI.available||!cur) return;
+  const btn=$("#ai-summary-btn"), box=$("#ai-summary"), tl=cur.timeline||[], step=Math.max(1,Math.floor(tl.length/24));
+  const cues={}; (cur.students||[]).forEach(s=>{cues[s.cue]=(cues[s.cue]||0)+1;});
+  const lesson={lesson_seconds:cur.duration, students_tracked:cur.students_tracked, class_mean_score:cur.class_mean,
+    share_low_percent:cur.low_share, timeline_samples:tl.filter((_,i)=>i%step===0).map(p=>({t:p[0],class_mean:p[1],pct_low:p[2]})),
+    alerts:cur.alerts.slice(0,20).map(a=>({t:a.t,student_track:a.student,kind:a.kind,cue:a.cue,seat_zone:ZONES?ZONES.studentZone[a.student]:null})), most_common_cues:cues,
+    groups:ZONES?ZONES.zones.map(z=>({zone:z.zone,students:z.students,mean:z.mean,pct_low:z.pct_low,alerts:z.alerts,weakest_time_s:z.weakest_time_s})):[]};
+  btn.disabled=true; btn.innerHTML=AI_LABEL+"Writing the summary";
+  try{
+    const r=await fetch("api/llm/summary",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({lesson})});
+    const j=await r.json(); if(!j.ok) throw new Error(j.error);
+    cur.ai_summary=j.summary; box.innerHTML=summaryHTML(j.summary);
+  }catch(e){ box.innerHTML=aiErr(e.message); }
+  btn.disabled=!AI.available; btn.innerHTML=AI_LABEL+"Lesson summary from AI coach";
+}
+$("#ai-summary-btn").onclick=aiSummary;
+
+/* class timeline: the main chart */
 function drawTimeline(){
   const svg = $("#tl"); if(!cur||!svg) return;
-  const W=1000,H=220,L=40,R=12,T=12,B=26, tl=cur.timeline, dur=Math.max(cur.duration, tl.length?tl[tl.length-1][0]:1);
+  const W=1000,H=240,L=40,R=12,T=12,B=28, tl=cur.timeline, dur=Math.max(cur.duration, tl.length?tl[tl.length-1][0]:1);
   const x=t=>L+(W-L-R)*t/dur, y=v=>T+(H-T-B)*(1-v/100);
-  let g="";
-  [0,25,50,75,100].forEach(v=>{g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="${css("--border")}"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${v}</text>`;});
+  let g=`<defs><linearGradient id="tlf" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${css("--accent")}" stop-opacity=".22"/><stop offset="1" stop-color="${css("--accent")}" stop-opacity="0"/></linearGradient></defs>`;
+  [0,25,50,75,100].forEach(v=>{g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="${css("--line")}"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${v}</text>`;});
   const step = dur>30?10:dur>12?5:2;
-  for(let t=0;t<=dur;t+=step) g+=`<text x="${x(t)}" y="${H-6}" text-anchor="middle">${t}s</text>`;
-  g+=`<line x1="${L}" x2="${W-R}" y1="${y(40)}" y2="${y(40)}" stroke="${css("--faint")}" stroke-dasharray="5 4"/>`;
+  for(let t=0;t<=dur;t+=step) g+=`<text x="${x(t)}" y="${H-8}" text-anchor="middle">${t}s</text>`;
+  g+=`<line x1="${L}" x2="${W-R}" y1="${y(40)}" y2="${y(40)}" stroke="${css("--muted")}" stroke-dasharray="4 4"/>`;
   if(tl.length){
-    const area = `M${x(tl[0][0])},${y(0)} `+tl.map(p=>`L${x(p[0])},${y(p[2])}`).join(" ")+` L${x(tl[tl.length-1][0])},${y(0)}Z`;
-    g+=`<path d="${area}" fill="${css("--low")}" opacity=".16"/>`;
-    g+=`<path d="${tl.map((p,i)=>(i?"L":"M")+x(p[0])+","+y(p[1])).join(" ")}" fill="none" stroke="${css("--accent")}" stroke-width="2.2"/>`;
-    g+=`<path d="${tl.map((p,i)=>(i?"L":"M")+x(p[0])+","+y(p[2])).join(" ")}" fill="none" stroke="${css("--low")}" stroke-width="1.4"/>`;
+    const smooth = pts => pts.map((p,i)=>{ if(!i) return `M${p[0]},${p[1]}`; const q=pts[i-1], cx=(q[0]+p[0])/2; return `C${cx},${q[1]} ${cx},${p[1]} ${p[0]},${p[1]}`; }).join(" ");
+    const mean = tl.map(p=>[x(p[0]),y(p[1])]), low = tl.map(p=>[x(p[0]),y(p[2])]);
+    g+=`<path d="${smooth(mean)} L${mean[mean.length-1][0]},${y(0)} L${mean[0][0]},${y(0)}Z" fill="url(#tlf)"/>`;
+    g+=`<path d="${smooth(low)}" fill="none" stroke="${css("--neg")}" stroke-width="1.25" opacity=".75"/>`;
+    g+=`<path d="${smooth(mean)}" fill="none" stroke="${css("--accent")}" stroke-width="2"/>`;
   }
-  cur.alerts.forEach(a=>{g+=`<circle cx="${x(a.t)}" cy="${y(Math.max(4,a.score))}" r="4.5" fill="${a.kind==="sustained"?css("--low"):css("--warn")}" stroke="${css("--surface")}" stroke-width="1.5"><title>${a.t}s student ${a.student}: ${esc(a.cue)}</title></circle>`;});
-  g+=`<line id="ph" x1="${L}" x2="${L}" y1="${T}" y2="${H-B}" stroke="${css("--text")}" stroke-width="1" opacity=".5"/>`;
+  cur.alerts.forEach(a=>{g+=`<circle cx="${x(a.t)}" cy="${y(Math.max(4,a.score))}" r="4" fill="${a.kind==="sustained"?css("--neg"):css("--warn")}" stroke="${css("--surface")}" stroke-width="1.5"><title>${a.t} s, student #${a.student}: ${esc(a.cue)}</title></circle>`;});
+  g+=`<line id="ph" x1="${L}" x2="${L}" y1="${T}" y2="${H-B}" stroke="${css("--text")}" stroke-width="1" opacity=".4"/>`;
   svg.innerHTML=g;
   svg.onclick=e=>{const r=svg.getBoundingClientRect(); const t=((e.clientX-r.left)/r.width*W-L)/(W-L-R)*dur; if(t>=0){vid.currentTime=Math.min(t,dur);}};
   svg._x=x;
@@ -482,130 +741,126 @@ vid.addEventListener("timeupdate",()=>{const ph=document.getElementById("ph"), s
 if(D.demos.length) loadDemo(0);
 
 /* results */
-const fr = D.final_model.per_room;
 $("#final-kpis").innerHTML =
-  kpi(pct(un.balanced_accuracy),"Balanced accuracy","final model, mean of unseen rooms; chance 50%") +
-  kpi(pct(un.macro_f1),"Macro-F1","both classes weighted equally") +
-  kpi(pct(un.low_recall),"LOW moments caught","recall of the LOW class") +
-  kpi(f2(un.roc_auc),"ROC-AUC","0.5 = chance; previous BiGRU 0.53");
-const motionRows = Object.entries(fm.per_room).map(([r,m])=>({room:r, model:"Motion model (final)", acc:m.acc, balacc:m.balacc, macro_f1:m.macro_f1, low_recall:m.low_recall, auc:m.auc, auc_ci:null, always_high:m.always_high}));
-const rowsFinal = motionRows.concat(D.cross_final.map(r=>r.model==="BiGRU"?{...r, model:"BiGRU (previous)"}:r)), rooms = [...new Set(rowsFinal.map(r=>r.room))];
+  stat(pct(un.balanced_accuracy),"Balanced accuracy","mean of the real test rooms, chance 50%", true) +
+  stat(pct(un.accuracy),"Accuracy","always answering HIGH: "+pct(un.always_attentive_accuracy)) +
+  stat(pct(un.low_recall),"LOW moments caught","recall of the LOW class") +
+  stat(f2(un.roc_auc),"ROC-AUC","0.50 is chance");
+const motionRows = Object.entries(fm.per_room).map(([r,m])=>({room:r, model:"Motion model, final", acc:m.acc, balacc:m.balacc, macro_f1:m.macro_f1, low_recall:m.low_recall, auc:m.auc, auc_ci:null, always_high:m.always_high}));
+const NAMES = {"BiGRU":"BiGRU, previous","Logistic regression":"Logistic regression","Old deployed model":"Old deployed model"};
+const rowsFinal = motionRows.concat(D.cross_final.map(r=>({...r, model:NAMES[r.model]||r.model}))), rooms = [...new Set(rowsFinal.map(r=>r.room))];
 function aucChart(){
-  const svg=$("#auc"), W=520,H=260,L=36,B=46,T=14,R=8, models=["Motion model (final)","BiGRU (previous)","Logistic regression","Old deployed model"],
-    cols=[css("--high"),css("--accent"),"#9775fa",css("--chance")], gw=(W-L-R)/rooms.length, bw=gw/(models.length+1.2);
+  const svg=$("#auc"), W=640,H=280,L=36,B=40,T=12,R=8, models=["Motion model, final","BiGRU, previous","Logistic regression","Old deployed model"],
+    cols=[css("--chart-1"),css("--chart-2"),css("--chart-3"),css("--chart-4")], gw=(W-L-R)/rooms.length, bw=Math.min(28,gw/(models.length+1.4));
   const y=v=>T+(H-T-B)*(1-v);
-  let g=""; [0,.25,.5,.75,1].forEach(v=>g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="${css("--border")}"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`);
-  rooms.forEach((rm,i)=>{models.forEach((m,j)=>{const r=rowsFinal.find(z=>z.room===rm&&z.model===m); if(!r||r.auc==null)return;
-      const x0=L+i*gw+bw*0.6+j*bw, op=r.contaminated?.35:1;
-      g+=`<rect x="${x0}" y="${y(r.auc)}" width="${bw-4}" height="${y(0)-y(r.auc)}" rx="3" fill="${cols[j]}" opacity="${op}"><title>${m} · ${rm}: ${r.auc.toFixed(2)}${r.contaminated?" (trained on this room)":""}</title></rect>`;
-      if(r.auc_ci) g+=`<line x1="${x0+(bw-4)/2}" x2="${x0+(bw-4)/2}" y1="${y(r.auc_ci[0])}" y2="${y(r.auc_ci[1])}" stroke="${css("--text")}" opacity=".55"/>`;});
-    g+=`<text x="${L+i*gw+gw/2}" y="${H-24}" text-anchor="middle">${esc(ROOMNAME[rm]||rm)}</text>`;});
-  g+=`<line x1="${L}" x2="${W-R}" y1="${y(.5)}" y2="${y(.5)}" stroke="${css("--chance")}" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${W-R}" y="${y(.5)-5}" text-anchor="end">chance</text>`;
+  let g=""; [0,.25,.5,.75,1].forEach(v=>g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="${css("--line")}"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${v}</text>`);
+  rooms.forEach((rm,i)=>{const present=models.filter(m=>rowsFinal.some(z=>z.room===rm&&z.model===m&&z.auc!=null));
+    const x00=L+i*gw+(gw-present.length*bw)/2;
+    present.forEach((m,jj)=>{const j=models.indexOf(m), r=rowsFinal.find(z=>z.room===rm&&z.model===m);
+      const x0=x00+jj*bw, op=r.contaminated?.4:1;
+      g+=`<rect x="${x0}" y="${y(r.auc)}" width="${bw-4}" height="${y(0)-y(r.auc)}" rx="3" fill="${cols[j]}" opacity="${op}"><title>${m}, ${ROOMNAME[rm]||rm}: ${r.auc.toFixed(2)}${r.contaminated?" (trained on this room)":""}</title></rect>`;
+      if(r.auc_ci) g+=`<line x1="${x0+(bw-4)/2}" x2="${x0+(bw-4)/2}" y1="${y(r.auc_ci[0])}" y2="${y(r.auc_ci[1])}" stroke="${css("--text")}" opacity=".4"/>`;});
+    g+=`<text x="${L+i*gw+gw/2}" y="${H-16}" text-anchor="middle">${esc(ROOMNAME[rm]||rm)}</text>`;});
+  g+=`<line x1="${L}" x2="${W-R}" y1="${y(.5)}" y2="${y(.5)}" stroke="${css("--muted")}" stroke-dasharray="4 4"/><text x="${W-R}" y="${y(.5)-6}" text-anchor="end">chance</text>`;
   svg.innerHTML=g;
-  $("#auc-legend").innerHTML = models.map((m,j)=>`<span><i style="background:${cols[j]}"></i>${m}</span>`).join("")+'<span class="small">faded = trained on that room</span>';
+  $("#auc-legend").innerHTML = models.map((m,j)=>`<span><i style="background:${cols[j]};height:8px;width:8px;border-radius:2px"></i>${m}</span>`).join("");
 }
 $("#explain").innerHTML = [
-  `<b>Accuracy</b> alone misleads: most windows are HIGH, so answering "always HIGH" already scores ${pct(un.always_attentive_accuracy)} pooled.`,
-  `<b>Balanced accuracy</b> averages the hit rate on HIGH and LOW; 50% is chance.`,
-  `<b>ROC-AUC</b> asks whether LOW windows get lower scores than HIGH ones, independent of the threshold; 0.5 is chance, below 0.5 means reversed.`,
-  `The final <b>motion model</b> judges each student by how much they move <i>relative to their own class</i> (no labels needed for that). Leave-one-out it scores ${pct(un.balanced_accuracy)} vs ${D.improvement&&D.improvement.bigru_seeds?pct(D.improvement.bigru_seeds.mean_room_balacc[0]):"52%"} for the BiGRU (5 seeds).`,
-  `Live end-to-end check (full pipeline vs human labels, 5 videos): mean AUC ${fm.live_mean?f2(fm.live_mean.auc):"—"}, balanced accuracy ${fm.live_mean?pct(fm.live_mean.balanced_accuracy):"—"} (rooms the rule's 2 coefficients were fitted on).`,
-  `<b>Study protection</b>: motion alone scored 31% of attentive students LOW (writing moves the hands). When SCB confidently detects reading, writing or hand-raising, the score now stays ≥ 50: live-component test ${D.improvement&&D.improvement.datasets&&D.improvement.datasets[0]?pct(D.improvement.datasets[0].balacc)+" vs "+pct(D.improvement.datasets[1].balacc):"64.9% vs 63.1%"} balanced accuracy (mainly Room C, +6 points).`,
-  `<b>Phone detection on student crops</b>: each student's crop is enlarged and checked for a phone; a phone caps the score at 30. Strict unseen-classroom result: <b>60.2%</b> balanced accuracy, AUC 0.668 (58.9% / 0.648 before), better in every room.`,
-  `Pooling all rooms into one number flatters results because rooms differ in how often students are LOW, so every number here is a mean over rooms.`,
-  `Epoch and threshold were always chosen on held-out people from the training rooms — never on the test room.`].map(s=>`<li>${s}</li>`).join("");
-const tbl = (rows, extraRoom) => `<tr>${extraRoom?"<th>Test room</th>":""}<th>Model</th><th class="n">Accuracy</th><th class="n">Balanced acc.</th><th class="n">Macro-F1</th><th class="n">LOW recall</th><th class="n">ROC-AUC [95% CI]</th>${extraRoom?'<th class="n">Always-HIGH acc.</th>':""}</tr>` +
-  rows.map(r=>`<tr${r.contaminated?' style="opacity:.55"':""}>${extraRoom?`<td>${esc(ROOMNAME[r.room]||r.room)}</td>`:""}<td>${esc(r.model)}${r.contaminated?' <span class="pill p-mute">trained here</span>':""}</td><td class="n">${pct(r.acc)}</td><td class="n">${pct(r.balacc)}</td><td class="n">${pct(r.macro_f1)}</td><td class="n">${pct(r.low_recall)}</td><td class="n">${f2(r.auc)}${r.auc_ci?` <span class="muted">[${f2(r.auc_ci[0])}–${f2(r.auc_ci[1])}]</span>`:""}</td>${extraRoom?`<td class="n">${pct(r.always_high)}</td>`:""}</tr>`).join("");
+  `<b>Accuracy</b> alone misleads. Most moments are HIGH, so always answering HIGH already scores ${pct(un.always_attentive_accuracy)}`,
+  `<b>Balanced accuracy</b> averages the hit rate on HIGH and on LOW; 50% is chance`,
+  `<b>ROC-AUC</b> asks whether LOW moments get lower scores than HIGH ones, whatever the cut-off; 0.5 is chance and below 0.5 is reversed`,
+  `The <b>motion model</b> compares each student's movement with their own class, so it needs no labels from a new room`,
+  `<b>Room D</b> was a discussion lesson. The students answering moved most, so the motion score was at chance there`,
+  `The earlier 60.2% included an AI-generated clip as a test room; on real classrooms only it is ${pct(un.balanced_accuracy)}`,
+  `Every number is a mean over rooms. Pooling rooms into one number flatters the result because rooms differ in how often students are LOW`].map(s=>`<li>${s}</li>`).join("");
+const tbl = (rows, extraRoom) => `<thead><tr>${extraRoom?"<th>Test room</th>":""}<th>Model</th><th class="n">Accuracy</th><th class="n">Balanced acc.</th><th class="n">Macro-F1</th><th class="n">LOW recall</th><th class="n">ROC-AUC, 95% interval</th>${extraRoom?'<th class="n">Always HIGH</th>':""}</tr></thead><tbody>` +
+  rows.map(r=>`<tr${r.contaminated?' style="opacity:.55"':""}>${extraRoom?`<td>${esc(ROOMNAME[r.room]||r.room)}</td>`:""}<td>${esc(r.model)}${r.contaminated?' <span class="tag">trained here</span>':""}</td><td class="n">${pct(r.acc)}</td><td class="n">${pct(r.balacc)}</td><td class="n">${pct(r.macro_f1)}</td><td class="n">${pct(r.low_recall)}</td><td class="n">${f2(r.auc)}${r.auc_ci?` <span class="muted">${f2(r.auc_ci[0])} to ${f2(r.auc_ci[1])}</span>`:""}</td>${extraRoom?`<td class="n">${pct(r.always_high)}</td>`:""}</tr>`).join("") + "</tbody>";
 $("#t-final").innerHTML = tbl(rowsFinal, true);
 const pi = D.person_cv_info;
-$("#pcv-info").textContent = `Classroom 01 only: ${pi.windows.toLocaleString()} windows, ${pi.persons} people (${pi.persons_low} ever LOW), about ${pi.non_overlapping} non-overlapping windows. 5-fold split by person.`;
+$("#pcv-info").textContent = `Classroom 01 only: ${pi.windows.toLocaleString()} windows, ${pi.persons} students (${pi.persons_low} ever LOW), about ${pi.non_overlapping} non-overlapping windows. Five folds split by student`;
 $("#t-pcv").innerHTML = tbl(D.person_cv, false);
 
-/* finding */
+/* why it is hard */
 const flipCols = D.flips.length ? Object.keys(D.flips[0]).filter(k=>k!=="video") : [];
-const VN = {clip_004:"Classroom 01 · clip 007", clip_001:"Classroom 01 · clip 001", "11":"Room B · video 11", non_attentive_1:"Room B · non attentive 1", test_8:"Room C · Test 8"};
-$("#t-flip").innerHTML = `<tr><th>Video</th>${flipCols.map(c=>`<th class="n">${esc(c)}</th>`).join("")}</tr>` +
-  D.flips.map(f=>`<tr><td>${esc(VN[f.video]||f.video)}</td>${flipCols.map(c=>{const v=f[c]; const cls=v==null?"":v>=.6?"p-high":v<=.4?"p-low":"p-mute"; return `<td class="n"><span class="pill ${cls}">${f2(v)}</span></td>`;}).join("")}</tr>`).join("");
+const VN = {clip_004:"Classroom 01, clip 007", clip_001:"Classroom 01, clip 001", "11":"Room B, video 11", non_attentive_1:"Room B, staged clip", test_8:"Test 8 (AI clip)"};
+$("#t-flip").innerHTML = `<thead><tr><th>Video</th>${flipCols.map(c=>`<th class="n">${esc(c)}</th>`).join("")}</tr></thead><tbody>` +
+  D.flips.map(f=>`<tr><td>${esc(VN[f.video]||f.video)}</td>${flipCols.map(c=>{const v=f[c]; const cls=v==null?"":v>=.6?"v-pos":v<=.4?"v-neg":"muted"; return `<td class="n ${cls}">${f2(v)}</td>`;}).join("")}</tr>`).join("") + "</tbody>";
 function ablChart(){
-  const svg=$("#abl"), W=520,H=230,L=196,R=40,T=10, a=D.ablation, bh=(H-T-22)/a.length;
+  const svg=$("#abl"), W=560,H=230,L=200,R=48,T=8, a=D.ablation, bh=(H-T-28)/a.length;
   const SHORT={"Raw (relative to camera)":"Raw, relative to camera","Relative to the student's usual direction":"Relative to own usual direction",
-    "Relative to the whole class's direction":"Relative to class direction","Head/gaze direction removed":"Head/gaze direction removed"};
-  const x=v=>L+(W-L-R)*v/0.7;  // axis 0 .. 0.7
-  a.forEach(r=>r.variant=SHORT[r.variant]||r.variant);
-  let g=`<line x1="${x(.5)}" x2="${x(.5)}" y1="${T}" y2="${H-18}" stroke="${css("--chance")}" stroke-dasharray="5 4"/><text x="${x(.5)}" y="${H-4}" text-anchor="middle">chance 0.5</text>`;
-  [0,.2].forEach(v=>g+=`<text x="${x(v)}" y="${H-4}" text-anchor="middle" opacity=".7">${v}</text>`);
-  a.forEach((r,i)=>{const yy=T+i*bh, best=r.mean===Math.max(...a.map(z=>z.mean));
-    g+=`<text x="${L-10}" y="${yy+bh/2+4}" text-anchor="end" style="font-size:12px">${esc(r.variant)}</text>`;
-    g+=`<rect x="${L}" y="${yy+bh*.2}" width="${x(r.mean)-L}" height="${bh*.6}" rx="4" fill="${best?css("--high"):css("--accent")}" opacity="${best?1:.55}"/>`;
-    g+=`<text x="${x(r.mean)+6}" y="${yy+bh/2+4}" style="font-weight:600">${f2(r.mean)}</text>`;});
+    "Relative to the whole class's direction":"Relative to class direction","Head/gaze direction removed":"Head and gaze removed"};
+  const x=v=>L+(W-L-R)*v/0.7;
+  let g=`<line x1="${x(.5)}" x2="${x(.5)}" y1="${T}" y2="${H-22}" stroke="${css("--muted")}" stroke-dasharray="4 4"/><text x="${x(.5)}" y="${H-6}" text-anchor="middle">chance 0.5</text>`;
+  const best=Math.max(...a.map(z=>z.mean));
+  a.forEach((r,i)=>{const yy=T+i*bh, top=r.mean===best;
+    g+=`<text x="${L-12}" y="${yy+bh/2+4}" text-anchor="end" style="font-family:inherit;font-size:12px">${esc(SHORT[r.variant]||r.variant)}</text>`;
+    g+=`<rect x="${L}" y="${yy+bh*.25}" width="${x(r.mean)-L}" height="${bh*.5}" rx="3" fill="${top?css("--chart-1"):css("--chart-3")}"/>`;
+    g+=`<text x="${x(r.mean)+8}" y="${yy+bh/2+4}">${f2(r.mean)}</text>`;});
   svg.innerHTML=g;
 }
 
 /* data */
-$("#room-cards").innerHTML = Object.entries(D.rooms).map(([k,v])=>`<div class="card"><h3>${esc(ROOMNAME[k]||k)}</h3><div class="kpi"><div class="v">${v.windows.toLocaleString()}</div><div class="l">labelled windows</div></div>
-  <div class="bar" style="margin:12px 0 6px"><div style="width:${100-v.low/v.windows*100}%;background:var(--high)"></div></div><div class="small muted">${(100-v.low/v.windows*100).toFixed(1)}% HIGH · ${(v.low/v.windows*100).toFixed(1)}% LOW</div></div>`).join("");
+$("#room-cards").innerHTML = Object.entries(D.rooms).map(([k,v])=>`<div class="card stat"><p class="label" style="margin-bottom:4px">${esc(ROOMNAME[k]||k)}</p><p class="small muted" style="margin-bottom:16px">${esc(ROOMDESC[k]||"")}</p><div class="v">${v.windows.toLocaleString()}</div><div class="l">labelled ${esc(D.unit||"windows")}</div>
+  <div class="bar" style="margin:16px 0 8px"><div style="width:${100-v.low/v.windows*100}%;background:var(--pos)"></div></div><div class="small t2 mono">${(100-v.low/v.windows*100).toFixed(1)}% HIGH, ${(v.low/v.windows*100).toFixed(1)}% LOW</div></div>`).join("");
 
-/* audit */
-$("#t-claims").innerHTML = `<tr><th>Earlier claim</th><th>What was wrong</th><th>Corrected</th></tr>` +
-  D.old_claims.map(c=>`<tr><td><span style="text-decoration:line-through;color:var(--muted)">${esc(c.claim)}</span></td><td>${esc(c.truth)}</td><td>${esc(c.fixed)}</td></tr>`).join("");
+/* corrections */
+$("#t-claims").innerHTML = `<thead><tr><th>Earlier claim</th><th>What was wrong</th><th>Corrected</th></tr></thead><tbody>` +
+  D.old_claims.map(c=>`<tr><td><span style="text-decoration:line-through;color:var(--muted)">${esc(c.claim)}</span></td><td class="t2">${esc(c.truth)}</td><td>${esc(c.fixed)}</td></tr>`).join("") + "</tbody>";
 $("#tests").innerHTML = `<ul class="clean small">
-  <li><b>${D.tests.passed!=null?D.tests.passed+" automated tests pass":"tests not run"}</b>${D.tests.failed?` · <span style="color:var(--low)">${D.tests.failed} failing</span>`:""} — including correct macro-F1, the input mask, threshold rescaling and that no person appears in two classrooms.</li>
-  <li>Final model <code>${esc(fm.checkpoint)}</code>: P(HIGH) = sigmoid(${fm.coef.a} ${fm.coef.b<0?"−":"+"} ${Math.abs(fm.coef.b)} × relative log-motion), threshold ${fm.coef.threshold} chosen on held-out classrooms. Previous BiGRU kept at <code>${esc(D.bigru_final.checkpoint)}</code>.</li>
-  <li>Reproduce: <code>python scripts/motion_rule.py</code> (evaluate + fit), <code>python scripts/evaluate_pipeline_vs_human.py --combine model_floor</code> (live check).</li></ul>`;
+  <li><b>${D.tests.passed!=null?D.tests.passed+" automated tests pass":"Tests not run"}</b>${D.tests.failed?`, <span class="v-neg">${D.tests.failed} failing</span>`:""}, including macro-F1, threshold rescaling, the AI coach's privacy and that no student appears in two classrooms</li>
+  <li>Final model <code>${esc(fm.checkpoint)}</code>: P(HIGH) = sigmoid(${fm.coef.a} ${fm.coef.b<0?"−":"+"} ${Math.abs(fm.coef.b)} × relative log motion), threshold ${fm.coef.threshold}. Previous BiGRU kept at <code>${esc(D.bigru_final.checkpoint)}</code></li>
+  <li>Reproduce: <code>python scripts/motion_rule.py</code>, <code>python scripts/room_d_eval.py</code>, <code>python scripts/dashboard_real_rooms.py</code></li></ul>`;
 
-/* Q&A */
+/* questions */
 const QA = [
- ["Why is accuracy not your headline metric?", `Most windows are HIGH, so always answering HIGH already scores ${pct(un.always_attentive_accuracy)} on unseen rooms. Balanced accuracy, macro-F1, LOW recall and ROC-AUC show whether the model actually finds inattention.`],
- ["How do you know there is no data leakage?", "Labels are human-only. Test classrooms share no people, camera or video with training. Epoch and threshold are chosen on held-out people from the training rooms. A test checks that no person appears in two rooms."],
- ["Your earlier report said 95% accuracy. What happened?", "An audit found the test clip overlapped the training data, two thirds of labels came from an older model, and the F1 of one class was reported as macro-F1. All of it is corrected here (see Corrections)."],
- ["Why not 80%+ on any unseen classroom?", "Over 40 learned variants were tested (image, head-gaze, DAiSEE). On new people they stay at 52–58%. Inside one video the same models follow a known student well (AUC up to 0.95) but not a new one (about 0.5): with ~70 students and mostly constant labels per student, they learn who someone is, not attention. The motion model (59%) is the best that transfers; with a short per-class calibration the system reaches about 71% balanced / 81% accuracy."],
- ["Why a simple motion rule instead of a deep model?", "Because it was the only thing that kept its meaning in every unseen classroom. The training rooms picked motion on their own in every leave-one-out fold. Its two coefficients cannot memorise people; a deep model with this little data learned identities."],
- ["Did you use DAiSEE?", "Yes, to pre-train the neural model, and I measured it: pre-training raises the unseen-room AUC from 0.51 to 0.55; adding DAiSEE clips to training adds nothing. It is webcam footage of one learner, not a classroom."],
- ["Why does the model not generalise better?", "Head and gaze are measured relative to the camera, and the board's direction differs per room, so the cue flips meaning. Removing those cues helped; a board-relative feature is the proposed fix. Also: only three labelled rooms."],
- ["Is this measuring learning?", "No. It measures visible behaviour associated with attention. It is a support tool for the teacher, not an assessment of students."],
- ["What about privacy and ethics?", "Runs locally, stores no identities (only track numbers), and recommendations address the whole class or a quiet check-in, never public call-outs."],
- ["Why not a bigger model?", "With ~70 labelled people, bigger models memorise identities faster. The bottleneck is the number of different students, not model size."],
+ ["Why is accuracy not the headline", `Most moments are HIGH, so always answering HIGH already scores ${pct(un.always_attentive_accuracy)}. Balanced accuracy, LOW recall and ROC-AUC show whether the system actually finds inattention.`],
+ ["How do you know there is no leakage", "Labels are human only. Test classrooms share no students, camera or video with training. The cut-off is chosen on the other rooms. A test checks that no student appears in two rooms."],
+ ["An earlier report said 95%, then 60%. What changed", "An audit found that a test clip overlapped training data and one class's F1 was reported as macro-F1. Later one test room turned out to be an AI-generated clip. On real classrooms only the result is "+pct(un.balanced_accuracy)+"."],
+ ["Why not 80% in a new classroom", "Over 40 learned models were tried. On new students they stay near chance, because with about 70 students they learn who someone is rather than attention. In the teacher's own class, after a short calibration, the system reaches "+(c30?pct(c30.acc):"about 80%")+" accuracy."],
+ ["Why a simple motion rule instead of a deep model", "Its few numbers cannot memorise students, and movement compared with the class needs no labels from a new room. It works in listening lessons and fails in discussion lessons, which is reported."],
+ ["Did you use DAiSEE", "Yes, for pre-training. It raised the unseen-room AUC from 0.51 to 0.55; adding DAiSEE clips to training added nothing. It is webcam video of one learner, not a classroom."],
+ ["Is this measuring learning", "No. It measures visible behaviour linked to attention. It supports the teacher and is never used to assess students."],
+ ["What about privacy", "Everything runs on this computer. Students appear only as track numbers, faces are blurred in every shared figure, and the AI coach receives anonymised numbers only."],
 ];
-$("#qa").innerHTML = QA.map(([q,a])=>`<details><summary>${esc(q)}</summary><p>${a}</p></details>`).join("");
+$("#qa").innerHTML = QA.map(([q,a])=>`<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("");
 
-/* improving accuracy */
-const IMP = D.improvement;
+/* new room vs own class */
 function impChart(){
   const svg=$("#imp-chart"); if(!IMP||!svg) return;
   const cal=IMP.calibrated, top=IMP.top[0];
-  const bars=[["Always HIGH",0.5,css("--chance")],["A: previous BiGRU",IMP.bigru_seeds?IMP.bigru_seeds.mean_room_balacc[0]:null,css("--accent")],
-    ["A: best of "+IMP.n_variants+" learned variants",top.balacc,css("--accent")],["A: motion model (final)",un.balanced_accuracy,css("--high")],
-    ["B: calibrated on 30% of lesson",cal["30%"]?.balacc,"#2b8a3e"],["B: calibrated on 50% of lesson",cal["50%"]?.balacc,"#2b8a3e"]].filter(b=>b[1]!=null);
-  const W=520,H=250,L=196,R=46,T=8,bh=(H-T-24)/bars.length, x=v=>L+(W-L-R)*v;
-  let g="";
+  const bars=[["Always HIGH",0.5,"--chart-4"],["Previous BiGRU, development",IMP.bigru_seeds?IMP.bigru_seeds.mean_room_balacc[0]:null,"--chart-3"],
+    ["Best of "+IMP.n_variants+" learned, development",top.balacc,"--chart-3"],["Motion model, real new room",un.balanced_accuracy,"--chart-2"],
+    ["Own class, first 30% labelled",cal["30%"]?.balacc,"--chart-1"],["Own class, first 50% labelled",cal["50%"]?.balacc,"--chart-1"]].filter(b=>b[1]!=null);
+  const W=640,H=270,L=230,R=56,T=8,bh=(H-T-28)/bars.length, x=v=>L+(W-L-R)*v;
+  let g=`<line x1="${x(.5)}" x2="${x(.5)}" y1="${T}" y2="${H-22}" stroke="${css("--muted")}" stroke-dasharray="4 4"/><text x="${x(.5)}" y="${H-6}" text-anchor="middle">chance 50%</text>`;
   bars.forEach((b,i)=>{const y=T+i*bh;
-    g+=`<text x="${L-10}" y="${y+bh/2+4}" text-anchor="end" style="font-size:12px">${esc(b[0])}</text>`;
-    g+=`<rect x="${L}" y="${y+bh*.18}" width="${x(b[1])-L}" height="${bh*.64}" rx="4" fill="${b[2]}" opacity="${i<3?.75:1}"/>`;
-    g+=`<text x="${x(b[1])+6}" y="${y+bh/2+4}" style="font-weight:600">${(b[1]*100).toFixed(1)}%</text>`;});
-  g+=`<line x1="${x(.8)}" x2="${x(.8)}" y1="${T}" y2="${H-20}" stroke="${css("--warn")}" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${x(.8)}" y="${H-6}" text-anchor="middle" style="fill:${css("--warn")}">80% target</text>`;
-  g+=`<text x="${x(.5)}" y="${H-6}" text-anchor="middle">50% chance</text>`;
+    g+=`<text x="${L-12}" y="${y+bh/2+4}" text-anchor="end" style="font-family:inherit;font-size:12px">${esc(b[0])}</text>`;
+    g+=`<rect x="${L}" y="${y+bh*.25}" width="${x(b[1])-L}" height="${bh*.5}" rx="3" fill="${css(b[2])}"/>`;
+    g+=`<text x="${x(b[1])+8}" y="${y+bh/2+4}">${(b[1]*100).toFixed(1)}%</text>`;});
   svg.innerHTML=g;
 }
 if(IMP){
-  const c30=IMP.calibrated["30%"], c50=IMP.calibrated["50%"];
+  const c50=IMP.calibrated["50%"];
+  $("#imp-lead").textContent = `How accurate the system is depends on what it has seen. In a real classroom it has never seen it reaches ${pct(un.balanced_accuracy)} balanced accuracy. Once a teacher labels the first part of their own lesson, it reaches ${pct(c30.balacc)} balanced accuracy and ${pct(c30.acc)} accuracy on the rest.`;
   $("#imp-settings").innerHTML =
-   `<div class="card"><h3>Setting A · new classroom, no setup</h3><div class="grid g2" style="gap:10px">${kpi(pct(un.balanced_accuracy),"Balanced accuracy","final motion model")}${kpi(f2(un.roc_auc),"ROC-AUC","previous BiGRU: 0.53")}</div>
-     <p class="small muted" style="margin:10px 0 0">Train on two classrooms, test on the third: new room, camera and students. Mean over the three unseen rooms.</p></div>` +
-   `<div class="card" style="border-color:var(--high)"><h3>Setting B · after per-class calibration</h3><div class="grid g2" style="gap:10px">${kpi(pct(c30.balacc),"Balanced accuracy","first 30% of lesson labelled")}${kpi(pct(c30.acc),"Accuracy","always-HIGH: "+pct(c30.always_high))}</div>
-     <p class="small muted" style="margin:10px 0 0">Label the first part of the lesson, then monitor the rest (2 s gap). Mean over 5 videos. Same students; new moments. Uses the classroom-behaviour image model.</p></div>`;
-  const VN2 = {clip_004:"Classroom 01 · clip 007", clip_001:"Classroom 01 · clip 001", "11":"Room B · video 11", non_attentive_1:"Room B · non attentive 1", test_8:"Room C · Test 8"};
-  $("#t-ident").innerHTML = `<tr><th>Video</th><th class="n">New students (AUC)</th><th class="n">Same students later (AUC)</th></tr>` +
-    Object.entries(IMP.identity).map(([v,m])=>`<tr><td>${esc(VN2[v]||v)}</td><td class="n"><span class="pill ${m.unseen_students_auc<.6?"p-low":"p-high"}">${f2(m.unseen_students_auc)}</span></td><td class="n"><span class="pill ${m.same_students_later_auc>=.75?"p-high":"p-warn"}">${f2(m.same_students_later_auc)}</span></td></tr>`).join("");
-  $("#imp-tried").textContent = `${IMP.n_variants} variants: 32-D pipeline features, classroom-behaviour image embeddings, person embeddings and head-gaze features; logistic regression and gradient boosting; with/without per-video normalisation; 1.6 s windows or 5 s segments. Mean over unseen rooms; top five (all below the motion model):`;
-  $("#t-top").innerHTML = `<tr><th>Variant</th><th class="n">Balanced acc.</th><th class="n">ROC-AUC</th></tr>` +
-    IMP.top.map(v=>`<tr><td>${esc(v.name)}</td><td class="n">${pct(v.balacc)}</td><td class="n">${f2(v.auc)}</td></tr>`).join("");
-  $("#t-datasets").innerHTML = `<tr><th>Attention score built from</th><th class="n">Balanced acc.</th><th class="n">ROC-AUC</th></tr>` +
-    (IMP.datasets||[]).map((v,i)=>`<tr${i===0?' style="font-weight:600"':""}><td>${esc(v.name)}</td><td class="n">${pct(v.balacc)}</td><td class="n"><span class="pill ${v.auc>=.6?"p-high":v.auc<.5?"p-low":"p-mute"}">${f2(v.auc)}</span></td></tr>`).join("");
-  const dz = IMP.daisee||{}; const DZN={"no_daisee":"No DAiSEE (random start)","daisee_init":"DAiSEE pre-training","daisee_init+mix":"DAiSEE pre-training + DAiSEE clips in training"};
-  $("#t-daisee").innerHTML = `<tr><th>BiGRU variant</th><th class="n">Balanced acc.</th><th class="n">ROC-AUC</th></tr>` +
-    Object.entries(dz).map(([k,v])=>`<tr><td>${esc(DZN[k]||k)}</td><td class="n">${pct(v.mean_room_balacc)}</td><td class="n">${f2(v.mean_room_auc)}</td></tr>`).join("");
+   `<div class="card"><p class="label">A new classroom, no setup</p><div class="grid g2" style="gap:24px">${`<div class="stat"><div class="v">${pct(un.balanced_accuracy)}</div><div class="l">Balanced accuracy</div></div><div class="stat"><div class="v">${f2(un.roc_auc)}</div><div class="l">ROC-AUC</div></div>`}</div>
+     <p class="small muted" style="margin-top:16px">Each real classroom tested once by a model that never saw it. Mean over the three real rooms.</p></div>` +
+   `<div class="card"><p class="label">The teacher's own class, after calibration</p><div class="grid g2" style="gap:24px">${`<div class="stat"><div class="v accent">${pct(c30.acc)}</div><div class="l">Accuracy</div><div class="s">always HIGH: ${pct(c30.always_high)}</div></div><div class="stat"><div class="v">${pct(c30.balacc)}</div><div class="l">Balanced accuracy</div></div>`}</div>
+     <p class="small muted" style="margin-top:16px">Label the first 30% of a lesson, then monitor the rest with a 2 s gap. Mean over four real videos. Same students at new moments.</p></div>`;
+  const VN2 = {clip_004:"Classroom 01, clip 007", clip_001:"Classroom 01, clip 001", "11":"Room B, video 11", non_attentive_1:"Room B, staged clip"};
+  $("#t-ident").innerHTML = `<thead><tr><th>Video</th><th class="n">New students</th><th class="n">Same students later</th></tr></thead><tbody>` +
+    Object.entries(IMP.identity).map(([v,m])=>`<tr><td>${esc(VN2[v]||v)}</td><td class="n ${m.unseen_students_auc<.6?"v-neg":""}">${f2(m.unseen_students_auc)}</td><td class="n ${m.same_students_later_auc>=.75?"v-pos":""}">${f2(m.same_students_later_auc)}</td></tr>`).join("") + "</tbody>";
+  $("#imp-tried").textContent = `${IMP.n_variants} variants: pipeline features, behaviour image embeddings, student embeddings and head-gaze features with logistic regression or gradient boosting. Development protocol, mean over unseen rooms. The top five:`;
+  $("#t-top").innerHTML = `<thead><tr><th>Variant</th><th class="n">Balanced acc.</th><th class="n">ROC-AUC</th></tr></thead><tbody>` +
+    IMP.top.map(v=>`<tr><td class="t2">${esc(v.name)}</td><td class="n">${pct(v.balacc)}</td><td class="n">${f2(v.auc)}</td></tr>`).join("") + "</tbody>";
+  $("#t-datasets").innerHTML = `<thead><tr><th>Score built from</th><th class="n">Balanced acc.</th><th class="n">ROC-AUC</th></tr></thead><tbody>` +
+    (IMP.datasets||[]).map((v,i)=>`<tr${i===0?' style="font-weight:500"':""}><td>${esc(v.name)}</td><td class="n">${pct(v.balacc)}</td><td class="n ${v.auc>=.6?"v-pos":v.auc<.5?"v-neg":""}">${f2(v.auc)}</td></tr>`).join("") + "</tbody>";
+  const dz = IMP.daisee||{}; const DZN={"no_daisee":"No DAiSEE","daisee_init":"DAiSEE pre-training","daisee_init+mix":"Pre-training plus DAiSEE clips"};
+  $("#t-daisee").innerHTML = `<thead><tr><th>BiGRU variant</th><th class="n">Balanced acc.</th><th class="n">ROC-AUC</th></tr></thead><tbody>` +
+    Object.entries(dz).map(([k,v])=>`<tr><td>${esc(DZN[k]||k)}</td><td class="n">${pct(v.mean_room_balacc)}</td><td class="n">${f2(v.mean_room_auc)}</td></tr>`).join("") + "</tbody>";
+  $("#imp-say").innerHTML = `<b>How to say it at the defence.</b> In a real classroom it has never seen, the system reaches ${pct(un.balanced_accuracy)} balanced accuracy, modestly above chance. Learned models did worse because they remember students instead of attention. In the teacher's own class, after a short calibration, it reaches ${pct(c30.balacc)} balanced accuracy and ${pct(c30.acc)} accuracy.`;
 }
-function redraw(){ aucChart(); ablChart(); drawTimeline(); drawHeat(); impChart(); }
+function redraw(){ aucChart(); ablChart(); drawTimeline(); drawHeat(); drawZones(); impChart(); }
 redraw();
 const hashPage = location.hash.slice(1);
 if(hashPage && document.getElementById(hashPage)) show(hashPage);

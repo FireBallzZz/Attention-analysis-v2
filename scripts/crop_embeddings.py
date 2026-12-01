@@ -26,6 +26,9 @@ VIDEOS = [  # room, video label, video file, human CVAT xml
     ("room_B", "11", "runs/11.mp4", "Anno/cvat_new/11/annotations.xml"),
     ("room_B", "non_attentive_1", "runs/non attentive 1.mov", "Anno/cvat_new/NON attentive 1/annotations.xml"),
     ("room_C", "test_8", "runs/Test 8.mp4", "Anno/cvat_new/Test 8/annotations.xml"),
+    # Room D: "Rajon" computer-lab video; only the first 998 frames were hand-labelled
+    # (frames 998-3012 kept CVAT's copied labels), so video and XML are trimmed to 0-997.
+    ("room_D", "rajon", "runs/rajon_1k.mp4", "Anno/cvat_new/Rajon/annotations_first998.xml"),
 ]
 LAB = {"high": 1, "moderate": 1, "attentive": 1, "low": 0, "non-attentive": 0}
 

@@ -30,7 +30,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 from crop_embeddings import VIDEOS  # noqa: E402
 
-ROOMS = ["classroom_01", "room_B", "room_C"]
+ROOMS = ["classroom_01", "room_B", "room_C", "room_D"]
 
 
 def crop_up(frame, box, margin=0.25, size=640):

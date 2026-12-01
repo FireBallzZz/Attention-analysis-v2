@@ -26,3 +26,7 @@ markdown>=3.4          # 3.11   (report PDF)
 
 # Tests
 pytest>=8.0            # 8.3.4
+
+# Optional: AI teaching coach in the dashboard (needs an API key in the environment)
+anthropic==2.14.0
+openai==1.61.1

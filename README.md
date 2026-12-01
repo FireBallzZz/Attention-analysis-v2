@@ -43,12 +43,23 @@ This writes `results/<name>_annotated.mp4` (overlay: box, score and cue per stud
 python launch_defence_dashboard.py       # Windows: double-click Start_Defence_Dashboard.bat
 ```
 
-The dashboard opens at http://127.0.0.1:8765. Under **Analyse a video**, upload a clip; the full pipeline runs in the background and the result opens with its timeline, alerts, student table and seat heatmap. The demo videos shown on the Live demo page are not included, because they contain real students; the uploaded-video view works fully.
+The dashboard opens at http://127.0.0.1:8765. Under **Analyse a video**, upload a clip; the full pipeline runs in the background and the result opens with its timeline, alerts, student table and seat heatmap. Below the seat heatmap, **Attention by seat group** splits the class into a 3 × 3 grid of seat zones (front / middle / back × left / centre / right). Each zone is coloured by how far it sits below or above the class average, and a group × time heatmap shows when each group's attention drops. Select a group to see its stats and ask the AI coach about it. The demo videos shown on the Live demo page are not included, because they contain real students; the uploaded-video view works fully.
+
+**AI teaching coach (optional LLM):** each alert in the dashboard has an **AI advice** button, and there is an **AI lesson summary** button. They use Claude or OpenAI when an API key is set in the environment before starting the dashboard (the key is never written to any file):
+
+```powershell
+$env:ANTHROPIC_API_KEY = "<your key>"     # Claude (preferred); or: $env:OPENAI_API_KEY = "<your key>"
+python launch_defence_dashboard.py
+```
+
+With a key set, the AI coach also runs automatically as the last step of every analysis: each uploaded video gets AI advice for up to 10 alerts plus a lesson summary, shown in the dashboard without clicking, and `analyse_video.py` writes `<name>_ai_advice.json` (skip with `--no-llm`). To add advice to the demo videos and older uploads, run `python scripts/add_ai_advice.py`. The cap and the on/off switch are `llm.max_alert_advice` and `llm.auto_on_analysis` in `configs/pipeline.yaml`.
+
+Only anonymised numbers are sent (track number, time, score, behaviour cue, class statistics) — never video, images or names. Without a key the dashboard shows "AI coach: off" and the rule-based advice. Provider and models are set under `llm:` in `configs/pipeline.yaml`. The AI advice has not been evaluated with teachers; it is a suggestion only.
 
 **Tests:**
 
 ```bash
-python -m pytest                          # public clone: 102 pass, 26 skip (they need the private classroom data)
+python -m pytest                          # 140 tests; a public clone skips the ones that need the private classroom data
 ```
 
 ## How to read the scores

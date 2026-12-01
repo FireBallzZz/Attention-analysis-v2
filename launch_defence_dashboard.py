@@ -66,6 +66,14 @@ def _run(job, src: Path, stem: str, title: str) -> None:
                 video_url=f"uploads/{out_video.name}", poster_url=f"uploads/{stem}_frame.jpg", frame_size=size)
             payload["uploaded_at"] = time.strftime("%Y-%m-%d %H:%M")
             payload["processing"] = job.to_dict()["timing"] | job.to_dict()["video"]
+            if _auto_llm() and advisor().status()["available"]:
+                job.stage = "Writing AI teaching advice"
+                from attention_pipeline.llm_advisor import enrich_payload
+
+                try:
+                    enrich_payload(payload, advisor())
+                except Exception as exc:  # AI advice is optional; the analysis is already complete
+                    payload["ai_status"] = {"used": False, "reason": f"AI coach failed: {exc}"[:300]}
             (UPLOADS / f"{stem}.json").write_text(json.dumps(payload), encoding="utf-8")
             job.stage = "Complete"
         except Exception as exc:  # keep the annotated video even if the view fails
@@ -133,6 +141,60 @@ def job_status(job_id: str):
     elif job.status == "done":
         out["status"] = "running"  # dashboard view still being built
     return jsonify(out)
+
+
+_advisor = None
+
+
+def _auto_llm() -> bool:
+    import yaml
+
+    cfg = yaml.safe_load((ROOT / "configs" / "pipeline.yaml").read_text(encoding="utf-8")).get("llm", {}) or {}
+    return bool(cfg.get("enabled", True)) and bool(cfg.get("auto_on_analysis", True))
+
+
+def advisor():
+    global _advisor
+    if _advisor is None:
+        from attention_pipeline.llm_advisor import LLMAdvisor
+
+        _advisor = LLMAdvisor.from_config()
+    return _advisor
+
+
+@app.get("/api/llm/status")
+def llm_status():
+    return jsonify(advisor().status())
+
+
+@app.post("/api/llm/advise")
+def llm_advise():
+    """AI coach advice for one alert. Body: {"alert": {...}, "context": {...}} (anonymised)."""
+    body = request.get_json(silent=True) or {}
+    try:
+        return jsonify({"ok": True, "advice": advisor().advise(body.get("alert") or {}, body.get("context") or {})})
+    except Exception as exc:  # the dashboard keeps showing the rule-based advice
+        return jsonify({"ok": False, "error": str(exc)[:300]}), 503
+
+
+@app.post("/api/llm/summary")
+def llm_summary():
+    """AI lesson summary. Body: {"lesson": {...}} with anonymised statistics only."""
+    body = request.get_json(silent=True) or {}
+    try:
+        return jsonify({"ok": True, "summary": advisor().summarise(body.get("lesson") or {})})
+    except Exception as exc:
+        return jsonify({"ok": False, "error": str(exc)[:300]}), 503
+
+
+@app.post("/api/llm/group")
+def llm_group():
+    """AI coach advice for one seat zone. Body: {"group": {...}, "context": {...}} (anonymised)."""
+    body = request.get_json(silent=True) or {}
+    try:
+        return jsonify({"ok": True, "advice": advisor().advise_group(body.get("group") or {}, body.get("context") or {})})
+    except Exception as exc:
+        return jsonify({"ok": False, "error": str(exc)[:300]}), 503
 
 
 @app.get("/api/uploads")

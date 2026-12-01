@@ -131,7 +131,7 @@ def main():
     best = max(results, key=lambda k: results[k]["mean_over_rooms"]["balacc"])
     clf = fit(relative(D[f"m_{best}"], D["video"]), D["label"])
     rule = {"a": float(clf.intercept_[0]), "b": float(clf.coef_[0][0]), "threshold": results[best]["threshold"],
-            "window": WINDOWS[best], "trained_on": "classroom_01, room_B, room_C (human labels)",
+            "window": WINDOWS[best], "trained_on": ", ".join(sorted(np.unique(D["room"]))) + " (human labels)",
             "expected_unseen_classroom": results[best]["mean_over_rooms"], "per_unseen_room": results[best]["per_room"]}
     (ROOT / "checkpoints/motion_rule_v1.json").write_text(json.dumps(rule, indent=1), encoding="utf-8")
     out = ROOT / "reports/improvement"

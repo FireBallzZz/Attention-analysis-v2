@@ -44,3 +44,9 @@ Thumbs.db
 
 node_modules/
 package-lock.json
+
+# Local only
+backups/
+.claude/
+# Rajon: only the first 998 frames were hand-labelled; the full export is not used
+Anno/cvat_new/Rajon/annotations.xml

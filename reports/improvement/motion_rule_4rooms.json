@@ -1,0 +1,104 @@
+{
+ "1.6s": {
+  "per_room": {
+   "classroom_01": {
+    "balacc": 0.5778,
+    "acc": 0.5926,
+    "macro_f1": 0.491,
+    "auc": 0.5951,
+    "low_recall": 0.5578,
+    "always_high": 0.8693,
+    "n": 3444.0
+   },
+   "room_B": {
+    "balacc": 0.477,
+    "acc": 0.4836,
+    "macro_f1": 0.3709,
+    "auc": 0.5648,
+    "low_recall": 0.8926,
+    "always_high": 0.4921,
+    "n": 2585.0
+   },
+   "room_C": {
+    "balacc": 0.6061,
+    "acc": 0.5205,
+    "macro_f1": 0.4907,
+    "auc": 0.7053,
+    "low_recall": 0.7431,
+    "always_high": 0.8126,
+    "n": 1537.0
+   },
+   "room_D": {
+    "balacc": 0.5184,
+    "acc": 0.4787,
+    "macro_f1": 0.4418,
+    "auc": 0.5027,
+    "low_recall": 0.5824,
+    "always_high": 0.8097,
+    "n": 5072.0
+   }
+  },
+  "mean_over_rooms": {
+   "balacc": 0.5448,
+   "acc": 0.5189,
+   "macro_f1": 0.4486,
+   "auc": 0.592,
+   "low_recall": 0.694,
+   "always_high": 0.7459,
+   "pooled_balacc": 0.589,
+   "pooled_acc": 0.5158
+  },
+  "threshold": 0.5340112667973426
+ },
+ "3s": {
+  "per_room": {
+   "classroom_01": {
+    "balacc": 0.5873,
+    "acc": 0.5041,
+    "macro_f1": 0.447,
+    "auc": 0.6092,
+    "low_recall": 0.7,
+    "always_high": 0.8693,
+    "n": 3444.0
+   },
+   "room_B": {
+    "balacc": 0.5426,
+    "acc": 0.5451,
+    "macro_f1": 0.5322,
+    "auc": 0.5901,
+    "low_recall": 0.6999,
+    "always_high": 0.4921,
+    "n": 2585.0
+   },
+   "room_C": {
+    "balacc": 0.5668,
+    "acc": 0.4327,
+    "macro_f1": 0.4213,
+    "auc": 0.6799,
+    "low_recall": 0.7812,
+    "always_high": 0.8126,
+    "n": 1537.0
+   },
+   "room_D": {
+    "balacc": 0.5316,
+    "acc": 0.4123,
+    "macro_f1": 0.4011,
+    "auc": 0.5104,
+    "low_recall": 0.7244,
+    "always_high": 0.8097,
+    "n": 5072.0
+   }
+  },
+  "mean_over_rooms": {
+   "balacc": 0.5571,
+   "acc": 0.4736,
+   "macro_f1": 0.4504,
+   "auc": 0.5974,
+   "low_recall": 0.7264,
+   "always_high": 0.7459,
+   "pooled_balacc": 0.5523,
+   "pooled_acc": 0.4669
+  },
+  "threshold": 0.5330307771972154
+ }
+}

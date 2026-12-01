@@ -95,10 +95,19 @@ drop:
   ema_alpha: 0.3
 
 llm:
-  enabled: false
-  provider: openai
-  model: gpt-4o-mini
-  temperature: 0.2
+  # AI teaching coach in the dashboard (alert advice + lesson summary). Rule-based advice is
+  # always shown; the LLM is used only when an API key is present in the environment:
+  #   ANTHROPIC_API_KEY (Claude, preferred) or OPENAI_API_KEY. Keys are never stored in files.
+  # Only anonymised alert/lesson statistics are sent - never images or video.
+  enabled: true
+  provider: auto            # auto | anthropic | openai
+  anthropic_model: claude-haiku-5-5
+  openai_model: gpt-4o-mini
+  temperature: 0.2          # OpenAI only
+  max_tokens: 500
+  timeout: 30
+  auto_on_analysis: true    # write AI advice + lesson summary after every analysed video (needs a key)
+  max_alert_advice: 10      # AI advice for at most this many alerts per video (cost cap)
 
 viz:
   high: 70.0

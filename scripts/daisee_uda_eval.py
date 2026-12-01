@@ -34,7 +34,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 from loro_experiments import load_features32  # noqa: E402
 
-ROOMS = ["classroom_01", "room_B", "room_C"]
+ROOMS = ["classroom_01", "room_B", "room_C", "room_D"]
 CAMERA = (0, 1, 2, 3, 4, 21)
 
 

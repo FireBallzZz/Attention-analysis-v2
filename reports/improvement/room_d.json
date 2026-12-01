@@ -1,0 +1,168 @@
+{
+ "rule_3room": {
+  "a": 0.0515,
+  "b": -0.5479,
+  "threshold": 0.5145
+ },
+ "rule_4room": {
+  "a": 0.0252,
+  "b": -0.283,
+  "threshold": 0.534
+ },
+ "A_room_D_unseen_3room_model_cut50": {
+  "n": 4203,
+  "cut": 50.0,
+  "balacc": 0.526,
+  "acc": 0.6326,
+  "macro_f1": 0.5157,
+  "auc": 0.4896,
+  "low_recall": 0.3458,
+  "always_high": 0.7956
+ },
+ "B1_strict_4rooms_3room_rule": {
+  "per_room": {
+   "classroom_01": {
+    "n": 2820,
+    "cut": 49.5,
+    "balacc": 0.5704,
+    "acc": 0.766,
+    "macro_f1": 0.5629,
+    "auc": 0.6558,
+    "low_recall": 0.2975,
+    "always_high": 0.8582
+   },
+   "room_B": {
+    "n": 2355,
+    "cut": 50.0,
+    "balacc": 0.6054,
+    "acc": 0.6047,
+    "macro_f1": 0.6047,
+    "auc": 0.5797,
+    "low_recall": 0.5867,
+    "always_high": 0.4811
+   },
+   "room_C": {
+    "n": 1512,
+    "cut": 50.5,
+    "balacc": 0.6299,
+    "acc": 0.5575,
+    "macro_f1": 0.5204,
+    "auc": 0.7688,
+    "low_recall": 0.7456,
+    "always_high": 0.8128
+   },
+   "room_D": {
+    "n": 4203,
+    "cut": 50.0,
+    "balacc": 0.526,
+    "acc": 0.6326,
+    "macro_f1": 0.5157,
+    "auc": 0.4896,
+    "low_recall": 0.3458,
+    "always_high": 0.7956
+   }
+  },
+  "mean": {
+   "balacc": 0.5829,
+   "acc": 0.6402,
+   "macro_f1": 0.5509,
+   "auc": 0.6235,
+   "low_recall": 0.4939,
+   "always_high": 0.7369
+  }
+ },
+ "B2_strict_4rooms_4room_rule": {
+  "per_room": {
+   "classroom_01": {
+    "n": 2820,
+    "cut": 46.0,
+    "balacc": 0.5538,
+    "acc": 0.8305,
+    "macro_f1": 0.5619,
+    "auc": 0.6467,
+    "low_recall": 0.1675,
+    "always_high": 0.8582
+   },
+   "room_B": {
+    "n": 2355,
+    "cut": 48.0,
+    "balacc": 0.571,
+    "acc": 0.5724,
+    "macro_f1": 0.571,
+    "auc": 0.5549,
+    "low_recall": 0.6072,
+    "always_high": 0.4811
+   },
+   "room_C": {
+    "n": 1512,
+    "cut": 47.5,
+    "balacc": 0.7207,
+    "acc": 0.7361,
+    "macro_f1": 0.659,
+    "auc": 0.7924,
+    "low_recall": 0.6961,
+    "always_high": 0.8128
+   },
+   "room_D": {
+    "n": 4203,
+    "cut": 47.5,
+    "balacc": 0.525,
+    "acc": 0.631,
+    "macro_f1": 0.5146,
+    "auc": 0.4968,
+    "low_recall": 0.3458,
+    "always_high": 0.7956
+   }
+  },
+  "mean": {
+   "balacc": 0.5926,
+   "acc": 0.6925,
+   "macro_f1": 0.5766,
+   "auc": 0.6227,
+   "low_recall": 0.4541,
+   "always_high": 0.7369
+  }
+ },
+ "C_strict_3rooms_previous": {
+  "per_room": {
+   "classroom_01": {
+    "n": 2820,
+    "cut": 49.5,
+    "balacc": 0.5704,
+    "acc": 0.766,
+    "macro_f1": 0.5629,
+    "auc": 0.6558,
+    "low_recall": 0.2975,
+    "always_high": 0.8582
+   },
+   "room_B": {
+    "n": 2355,
+    "cut": 50.0,
+    "balacc": 0.6054,
+    "acc": 0.6047,
+    "macro_f1": 0.6047,
+    "auc": 0.5797,
+    "low_recall": 0.5867,
+    "always_high": 0.4811
+   },
+   "room_C": {
+    "n": 1512,
+    "cut": 50.5,
+    "balacc": 0.6299,
+    "acc": 0.5575,
+    "macro_f1": 0.5204,
+    "auc": 0.7688,
+    "low_recall": 0.7456,
+    "always_high": 0.8128
+   }
+  },
+  "mean": {
+   "balacc": 0.6019,
+   "acc": 0.6427,
+   "macro_f1": 0.5626,
+   "auc": 0.6681,
+   "low_recall": 0.5433,
+   "always_high": 0.7174
+  }
+ }
+}

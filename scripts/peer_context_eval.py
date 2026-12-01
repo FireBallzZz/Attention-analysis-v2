@@ -29,7 +29,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import balanced_accuracy_score, roc_auc_score
 
 ROOT = Path(__file__).resolve().parent.parent
-ROOMS = ["classroom_01", "room_B", "room_C"]
+ROOMS = ["classroom_01", "room_B", "room_C", "room_D"]
 
 
 def peer_similarity(scb, video, t):

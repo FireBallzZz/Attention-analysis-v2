@@ -37,7 +37,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "third_party" / "gazelle"))
 from crop_embeddings import VIDEOS  # noqa: E402
 
-ROOMS = ["classroom_01", "room_B", "room_C"]
+ROOMS = ["classroom_01", "room_B", "room_C", "room_D"]
 CKPT = "https://github.com/fkryan/gazelle/releases/download/v1.0.0/gazelle_dinov2_vitb14_inout.pt"
 
 
